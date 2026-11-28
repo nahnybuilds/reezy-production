@@ -1,12 +1,14 @@
 # TODO
 
-Prioritized project task list. Phase 0 foundation is merged in `reezy-production`; Phase 1 (sign in and add a book) is in QA (see `docs/QA.md`).
+Prioritized project task list. Phase 0 foundation is merged in `reezy-production`; Phase 1 (sign in and add a book) passed QA on 2026-11-28 and is awaiting merge approval (PR #2; see `docs/QA.md`).
 
 ## Housekeeping (separate from V1 build, D61)
 
 - [ ] Check whether `reezy-kunal/backend/.env.docker` holds real secrets. If so, rotate them and remove the file from that repo.
 - [ ] Confirm you own or have admin access to: Supabase, Render, Google Cloud (OAuth), Expo/EAS, Stripe, Cloudinary, Mixpanel
 - [ ] Check which old services are still running or billing (Render, Supabase, Cloudinary), and decide when to shut them down
+- [ ] Repository-specific GitHub authentication, so Reezy (`nahnybuilds`) and Flurr (`flurr-nyc`) work independently without switching the active `gh` account. (On 2026-11-28 a push failed because `flurr-nyc` was active; fixed by switching to `nahnybuilds`.) Options: per-repo credentials or SSH host aliases. Not a launch blocker.
+- [ ] Vercel build warnings (P2, not launch blockers, reviewed 2026-11-28): (1) `npm warn Unknown env config "cache-dir"` comes from Vercel's build environment, not this repo (there is no `.npmrc`); (2) `unrs-resolver` postinstall not covered by `allowScripts` is a dev-only lint dependency (via `eslint-config-next`), unused by the build and the running app. Revisit when npm's next major version lands. Don't approve install scripts unless a build actually fails.
 
 ## Next: implementation plan approval
 
@@ -19,8 +21,9 @@ Prioritized project task list. Phase 0 foundation is merged in `reezy-production
 Speed to launch, without compromising security, privacy, authentication or data integrity. Google sign-in is **deferred** (not required for launch).
 
 - [ ] **Email delivery (requirement):** Resend SMTP on `reezy.me` configured in Supabase Auth, then a sign-in code delivered to an external (non-founder) email address. Supabase's built-in sender allows only a few emails per hour.
-- [ ] Remove the temporary auth diagnostic (before merging PR #2)
+- [x] Remove the temporary auth diagnostic (2026-11-28, `8ef6167`)
 - [ ] Production smoke test after merging to `main`: sign in + add a book on the Production URL
+- [ ] Dev preview pages `/dev/foundations` and `/dev/phase-1` return 404 on Production. Already coded (`VERCEL_ENV === "production"` → `notFound()`); they show sample data only, make no writes, and are marked noindex. Verify during the Production smoke test.
 - [ ] Domain `reezy.me` connected to Vercel; Supabase Site URL and redirect URLs updated to match
 - [ ] Vercel commercial (Pro) plan (D61)
 - [ ] **Founder:** review/replace the DRAFT Terms and Privacy text
