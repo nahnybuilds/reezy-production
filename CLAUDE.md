@@ -11,6 +11,9 @@ Operating instructions for Claude Code on the Reezy V1 rebuild. Claude acts as p
   - `docs/ARCHITECTURE.md` — the technical architecture (once defined).
   - `docs/IMPLEMENTATION.md` — the implementation plan (phases, data model, testing).
   - `docs/TODO.md` — the prioritized task list.
+  - `docs/QA.md` — acceptance tests per phase and their results.
+  - `docs/POST_LAUNCH_BACKLOG.md` — deferred P2 items.
+  - `docs/TROUBLESHOOTING.md` — known issues and how they were fixed.
 - **Canonical repository:** `nahnybuilds/reezy-production` (D65). Work on branches and open pull requests per build phase. The old local `~/Documents/GitHub/reezy` folder is archived reference only; never push it or its history. Never touch `reezy-kunal`, `reezy-literary-launch` or other old repos.
 - **Production infrastructure:** Supabase `Reezy Production` (`drzrdvxvrrhatlyunuyi`), Resend on `reezy.me`, Vercel (Hobby), domain `reezy.me` (DNS in Squarespace). Don't change any of these without the founder's explicit go-ahead.
 - The V1 spec in `docs/PRODUCT.md` overrides everything else, including old designs and old code.
@@ -47,6 +50,11 @@ Operating instructions for Claude Code on the Reezy V1 rebuild. Claude acts as p
   - Technical choices → `docs/ARCHITECTURE.md`
   - Work items → `docs/TODO.md`
 - When requirements are unclear or contradict each other, raise it instead of guessing.
+- Keep these living documents current throughout development:
+  - `docs/QA.md` — test results and acceptance criteria per phase.
+  - `docs/POST_LAUNCH_BACKLOG.md` — deferred bugs, UX observations and product improvements (P2). Never drop existing items without the founder's agreement.
+  - The **Launch checklist** in `docs/TODO.md` — outstanding requirements before public launch.
+- QA severity: **P0** broken core functionality, security, privacy or data integrity → fix immediately. **P1** blocks a core journey → fix before launch. **P2** minor UX/polish → `docs/POST_LAUNCH_BACKLOG.md`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
