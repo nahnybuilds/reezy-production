@@ -1,35 +1,67 @@
 # TODO
 
-Prioritized project task list. Phase 0 foundation is in review in `reezy-production`; Phase 1 starts after the first Vercel preview.
+Prioritized project task list. Phase 0 foundation is merged in `reezy-production`; Phase 1 (sign in and add a book) passed QA on 2026-11-28 and is awaiting merge approval (PR #2; see `docs/QA.md`).
 
 ## Housekeeping (separate from V1 build, D61)
 
 - [ ] Check whether `reezy-kunal/backend/.env.docker` holds real secrets. If so, rotate them and remove the file from that repo.
 - [ ] Confirm you own or have admin access to: Supabase, Render, Google Cloud (OAuth), Expo/EAS, Stripe, Cloudinary, Mixpanel
 - [ ] Check which old services are still running or billing (Render, Supabase, Cloudinary), and decide when to shut them down
+- [ ] Repository-specific GitHub authentication, so Reezy (`nahnybuilds`) and Flurr (`flurr-nyc`) work independently without switching the active `gh` account. (On 2026-11-28 a push failed because `flurr-nyc` was active; fixed by switching to `nahnybuilds`.) Options: per-repo credentials or SSH host aliases. Not a launch blocker.
+- [ ] Vercel build warnings (P2, not launch blockers, reviewed 2026-11-28): (1) `npm warn Unknown env config "cache-dir"` comes from Vercel's build environment, not this repo (there is no `.npmrc`); (2) `unrs-resolver` postinstall not covered by `allowScripts` is a dev-only lint dependency (via `eslint-config-next`), unused by the build and the running app. Revisit when npm's next major version lands. Don't approve install scripts unless a build actually fails.
 
 ## Next: implementation plan approval
 
 - [x] Founder approves `docs/IMPLEMENTATION.md` (with D60–D62)
-- [ ] Founder approves the 10-table schema, then start Phase 0
-- [ ] Draft V1 Terms + Privacy placeholder pages (marked DRAFT) for founder review
-- [ ] Before public launch: Vercel commercial plan; Resend production SMTP; domain
-- [ ] Final vector worm/logo from the designer, then replace `LogoSlot` / `WormSlot` placeholders (not blocking)
+- [x] Founder approves the schema (9 tables, D63), then start Phase 0
+- [x] Draft V1 Terms + Privacy placeholder pages (marked DRAFT) for founder review (Phase 1)
+
+## Launch checklist (before public launch) — living document
+
+Speed to launch, without compromising security, privacy, authentication or data integrity. Google sign-in is **deferred** (not required for launch).
+
+- [ ] **Email delivery (requirement):** Resend SMTP on `reezy.me` configured in Supabase Auth, then a sign-in code delivered to an external (non-founder) email address. Supabase's built-in sender allows only a few emails per hour.
+- [x] Remove the temporary auth diagnostic (2026-11-28, `8ef6167`)
+- [ ] Production smoke test after merging to `main`: sign in + add a book on the Production URL
+- [ ] Dev preview pages `/dev/foundations` and `/dev/phase-1` return 404 on Production. Already coded (`VERCEL_ENV === "production"` → `notFound()`); they show sample data only, make no writes, and are marked noindex. Verify during the Production smoke test.
+- [ ] Domain `reezy.me` connected to Vercel; Supabase Site URL and redirect URLs updated to match
+- [ ] Vercel commercial (Pro) plan (D61)
+- [ ] **Founder:** review/replace the DRAFT Terms and Privacy text
+- [ ] Logo and worm: replace with final assets, or hide the placeholders (see below)
+- [ ] Decide how to keep Supabase from pausing: the free plan pauses after about a week without activity, which would take the live demo down (Supabase Pro, or regular activity)
+- [ ] Performance tidy-up migration (see Phase 0 below)
+- [x] `rls_auto_enable` security finding reviewed: not a risk (2026-11-28, see `docs/QA.md`)
+
+## Outstanding brand assets (pre-launch design tasks, tracked separately)
+
+Placeholders are currently visible. Before public launch, replace them, or hide them if the final assets aren't ready. This must not delay launch.
+
+- [ ] Logo: final vector from the designer → replace `LogoSlot`
+- [ ] Worm mascot: final vector from the designer → replace `WormSlot` (six placements, DESIGN.md §8)
+
+## QA and post-launch
+
+- Launch requirements: the **Launch checklist** above
+- Phase acceptance tests and results: `docs/QA.md`
+- Deferred P2 items: `docs/POST_LAUNCH_BACKLOG.md`
+- Known issues and fixes: `docs/TROUBLESHOOTING.md`
 
 ## Phase 0: foundations (in `reezy-production`, D65)
 
 - [x] Reezy Production database: 6 migrations applied, explicit grants, 24 rollback-only checks passed (D64)
 - [x] Canonical repo `nahnybuilds/reezy-production` created; local access via repo-local `gh` credential helper
 - [x] Docs, migrations and database tests copied in verbatim; foundation ported to a fresh Next.js 16 scaffold (first PR)
-- [ ] **Founder:** review and merge the foundation PR
-- [ ] **Founder:** import `nahnybuilds/reezy-production` into Vercel (Hobby, no purchase); add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → first preview deployment
-- [ ] **Founder:** Supabase Auth: Site URL + `/auth/callback` redirects (localhost now, Vercel URLs after import); Google provider (Google Cloud steps)
+- [x] **Founder:** review and merge the foundation PR
+- [x] **Founder:** import `nahnybuilds/reezy-production` into Vercel (Hobby, no purchase); add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → first preview deployment
+- [x] **Founder:** Supabase Auth: Site URL + `/auth/callback` redirects; email code template (`{{ .Token }}`, 6 digits, 600s)
+- [ ] **Founder:** Google provider (Google Cloud steps); the Welcome button appears automatically once enabled
 - [ ] Performance tidy-up migration before launch: wrap `auth.uid()` as `(select auth.uid())` in policies; index 6 unindexed foreign keys
 
 ## Then: core loop (build in this order)
 
-- [ ] Auth (Google + email one-time code) plus minimal onboarding (find a book → Reading + progress, or Want to Read)
-- [ ] Book search on Open Library; cache works and editions
+- [x] Phase 1: Auth (email one-time code; Google button hidden until configured) plus minimal onboarding (find a book → Reading + progress, or Want to Read), first-run Today, minimal Want to Read Today
+- [x] `SUPABASE_SECRET_KEY` confirmed working in the Vercel **Preview** environment (2026-11-28). Add it to local `.env.local` yourself if you want to add books locally.
+- [x] Book search on Open Library; cache works (editions deferred, D63)
 - [ ] Library statuses (Want to Read / Reading / Finished) and My Books
 - [ ] Progress logging: page or %, "How many pages is your copy?", normalization, and status auto-updates
 - [ ] Today screen: most recently updated Reading book, switcher, Log Progress, Leave a Thought
