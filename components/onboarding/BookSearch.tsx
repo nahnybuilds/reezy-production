@@ -19,13 +19,16 @@ type Props = {
   previewResults?: BookResult[];
   previewQuery?: string;
   disabled?: boolean;
+  /** Called when the field switches between empty and searching (Books: results replace the shelves). */
+  onActiveChange?: (active: boolean) => void;
+  autoFocus?: boolean;
 };
 
 /**
  * Figma A5 / C1 / C4 / C5 / C6 — search by title or author (Open Library), with results, loading,
  * no-results and error states using the approved copy.
  */
-export function BookSearch({ onPick, previewResults, previewQuery, disabled }: Props) {
+export function BookSearch({ onPick, previewResults, previewQuery, disabled, onActiveChange, autoFocus = true }: Props) {
   const [q, setQ] = useState(previewQuery ?? "");
   const [state, setState] = useState<State>(previewResults ? { kind: "results", results: previewResults } : { kind: "idle" });
   const [attempt, setAttempt] = useState(0);
@@ -65,11 +68,14 @@ export function BookSearch({ onPick, previewResults, previewQuery, disabled }: P
         <span className="sr-only">Search by title or author</span>
         <input
           type="search"
-          autoFocus
+          autoFocus={autoFocus}
           enterKeyHint="search"
           autoComplete="off"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            onActiveChange?.(e.target.value.trim().length >= 2);
+          }}
           placeholder="Search by title or author"
           className="h-13 w-full rounded-block border border-rule bg-surface px-5 text-body text-ink placeholder:text-ink-muted focus:border-plum focus:outline-none focus:ring-2 focus:ring-plum"
         />

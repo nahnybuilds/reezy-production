@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AppNav } from "@/components/nav/AppNav";
 import { WhereAreYou } from "@/components/onboarding/WhereAreYou";
 import { Button } from "@/components/ui/Button";
 import { BookHero, Masthead } from "./TodayView";
@@ -27,7 +28,9 @@ export function WantToReadToday({ book, preview }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-6 pt-14 pb-10">
+    <>
+    {!preview && <AppNav />}
+    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-6 pt-14 pb-28 md:pb-10">
       <Masthead />
       <div className="mt-6">
         <BookHero title={book.title} authors={book.authors} coverId={book.coverId} />
@@ -37,5 +40,6 @@ export function WantToReadToday({ book, preview }: Props) {
         <Button block onClick={() => setStarting(true)}>Start reading</Button>
       </div>
     </main>
+    </>
   );
 }

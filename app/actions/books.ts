@@ -6,6 +6,7 @@ import { openLibraryContact, serverEnv } from "@/lib/env";
 import { getWork, OpenLibraryError } from "@/lib/openlibrary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { messageForDbError } from "@/lib/reading/errors";
 import { MAX_COPY_PAGES, PROGRESS_ERROR_COPY, validateProgress } from "@/lib/reading/position";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
@@ -86,14 +87,6 @@ async function ensureUserBook(
   return inserted.data;
 }
 
-function messageForDbError(message: string | undefined): string {
-  if (!message) return GENERIC;
-  if (message.includes("copy_page_count_required")) return PROGRESS_ERROR_COPY.copy_pages_needed;
-  if (message.includes("page_beyond_copy")) return PROGRESS_ERROR_COPY.past_last_page;
-  if (message.includes("invalid_position")) return PROGRESS_ERROR_COPY.enter_a_number;
-  return GENERIC;
-}
-
 /** Onboarding A6 / Want to Read → Start reading: mark the book Reading at the reader's position. */
 export async function startReading(input: z.infer<typeof startSchema>): Promise<ActionResult> {
   const parsed = startSchema.safeParse(input);
@@ -122,7 +115,7 @@ export async function startReading(input: z.infer<typeof startSchema>): Promise<
   });
   if (error) return { ok: false, message: messageForDbError(error.message) };
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -138,6 +131,6 @@ export async function saveWantToRead(olWorkKey: string): Promise<ActionResult> {
   const userBook = await ensureUserBook(session.supabase, session.userId, work.id, "want_to_read", work.pageCountMedian);
   if (!userBook) return { ok: false, message: GENERIC };
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
