@@ -14,3 +14,9 @@ export const BRAND_ASSETS: {
   logo: null, // e.g. "/brand/reezy-logo.svg"
   worm: null, // e.g. "/brand/reezy-worm.svg"
 };
+
+/**
+ * Until the final files arrive, placeholders show only on Previews and in development (for design review).
+ * On Production they render nothing, so every screen looks finished with the slots empty (Figma 05 — Brand).
+ */
+export const SHOW_BRAND_PLACEHOLDERS = process.env.NEXT_PUBLIC_VERCEL_ENV !== "production";

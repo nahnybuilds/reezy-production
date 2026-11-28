@@ -29,3 +29,14 @@ Severity guide (agreed 2026-11-28):
 |---|---|---|---|
 | 7 | No visible option to skip book selection during onboarding | Phase 1 QA, 2026-11-28 | "Not reading anything right now" still leads to a book search. Consider a clear "Skip for now" that lands on an empty Today. |
 | 8 | Evaluate whether manual percentage entry is intuitive | Phase 1 QA, 2026-11-28 | Entering 7% worked correctly; the question is whether readers understand and prefer it. Validate with early users before changing. |
+
+## Shared layer and layout
+
+| # | Item | Found | Notes |
+|---|---|---|---|
+| 9 | Desktop thread as a right side panel (440px) | Phases 2–6 build, 2026-11-28 | DESIGN §5 / Figma DK3 specify a side panel; V1 launches with the same sheet/dialog on all sizes. |
+| 10 | Unread reply count on the Thought itself ("2 new") | Phases 2–6 build, 2026-11-28 | V1 shows total reply counts in Your margin and the Today notice line. |
+| 11 | Content Security Policy header | Phases 2–6 build, 2026-11-28 | Other security headers are in place; add CSP once Supabase/Open Library origins are final. |
+| 12 | Dates use UTC for "12 Sep" labels and reflection day counts | Phases 2–6 build, 2026-11-28 | Late-evening Thoughts can show the next day's date for readers west of UTC. |
+| 13 | Book descriptions show raw Markdown (e.g. asterisks in Piranesi's) | Founder QA, 2026-11-28 | Open Library descriptions can contain Markdown; strip or render it. |
+| 14 | Component-level UI tests (React Testing Library) for the check-in and finish flows | Finish-flow bug, 2026-11-28 | Needs a new dev dependency; the server guard and unit test cover the regression for launch. |

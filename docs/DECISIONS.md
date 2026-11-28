@@ -406,3 +406,15 @@ Lightweight record of product and architecture decisions. Newest at the bottom. 
 - **Decision:** The canonical Reezy V1 codebase is the private GitHub repository `nahnybuilds/reezy-production`, cloned locally at `~/Documents/GitHub/reezy-production/`. It started fresh: the approved docs, the 6 production migrations and the database test harness were copied in verbatim as new files, and the reviewed Phase 0 foundation code was ported into a fresh Next.js scaffold. No old Git history was carried over. The earlier local `~/Documents/GitHub/reezy` folder is archived reference only and is never pushed. `reezy-kunal`, `reezy-literary-launch` and other old repositories are legacy and untouched. Work lands through branches and pull requests per coherent build phase. Local GitHub access uses a repo-local credential helper (`gh`, signed in as `nahnybuilds`); global Git configuration is unchanged.
 - **Reason:** A clean technical foundation without discarding approved product, design and database decisions.
 - **Status:** Accepted
+
+### D66 — Phases 2–6 implementation choices
+- **Date:** 2026-11-28
+- **Decision:** (1) "Write something new instead" counts as declining a reflection, like Not now, for the skip limit (D30). (2) Book pages use the Open Library work key in the URL (`/book/OL…W`), so books from search can be opened before they are cached. (3) Removing a book from the library clears its progress and check-ins but keeps the reader's Thoughts (shown in You and on the book page). (4) Avatars are resized in the browser and stored by the server under `avatars/{user_id}/`; old files are removed on change and on account deletion so no public image is left behind. (5) Logo and worm placeholders are hidden on Production until the final assets arrive (founder decision). (6) The thread opens as the same sheet/dialog on desktop for launch; the side panel is in the post-launch backlog.
+- **Reason:** Ship a complete, safe V1 today without expanding scope.
+- **Status:** Accepted
+
+### D67 — Legal: operator, age, market, moderation and privacy requests
+- **Date:** 2026-11-28
+- **Decision:** Reezy initially operates as an independent product under Nahnyonga Todmia, an individual based in New York, United States (not Tharro Labs); a separate entity will be formed before monetization. Minimum age 18+, communicated in the sign-up consent line (no age collection or gate). Initial market: United States. Effective date = actual public launch date. The four Privacy Policy corrections are approved. Moderation is manual for V1 (reports reviewed and content removed in the Supabase dashboard). Privacy requests (access, copy, deletion help) are handled manually via info@reezy.me. Formal legal review is tracked before broader distribution or monetization.
+- **Reason:** Launch V1 today with accurate, honest terms; formalize later.
+- **Status:** Accepted

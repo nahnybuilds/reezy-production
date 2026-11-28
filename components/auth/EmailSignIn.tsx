@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { BackLink } from "@/components/ui/BackLink";
 import { Button } from "@/components/ui/Button";
@@ -84,6 +85,11 @@ export function EmailSignIn({ preview }: { preview?: "email" | "code" }) {
         />
         {error && <p role="alert" className="text-label text-danger">{error}</p>}
         <Button type="submit" block disabled={pending}>{pending ? "Sending…" : "Send code"}</Button>
+        <p className="text-label text-ink-muted">
+          By continuing, you confirm you&rsquo;re 18 or older, agree to our{" "}
+          <Link href="/terms" className="underline underline-offset-2">Terms of Service</Link> and acknowledge our{" "}
+          <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
+        </p>
       </form>
     );
   }

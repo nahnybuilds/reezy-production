@@ -1,4 +1,4 @@
-import { BRAND_ASSETS } from "@/lib/brand";
+import { BRAND_ASSETS, SHOW_BRAND_PLACEHOLDERS } from "@/lib/brand";
 
 type Props = {
   /** Rendered height in px; width follows the asset's aspect ratio (placeholder uses 3:1). */
@@ -14,6 +14,7 @@ export function LogoSlot({ height = 24, on = "paper", className = "" }: Props) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={BRAND_ASSETS.logo} alt="Reezy" style={{ height }} className={className} />;
   }
+  if (!SHOW_BRAND_PLACEHOLDERS) return <span className="sr-only">Reezy</span>;
   const tone = on === "plum" ? "border-lime text-lime" : "border-plum text-plum";
   return (
     <span

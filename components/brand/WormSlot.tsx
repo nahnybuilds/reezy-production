@@ -1,4 +1,4 @@
-import { BRAND_ASSETS } from "@/lib/brand";
+import { BRAND_ASSETS, SHOW_BRAND_PLACEHOLDERS } from "@/lib/brand";
 
 /**
  * The six approved worm appearances (DESIGN.md §8, D58). Each is a placement of the single
@@ -30,6 +30,7 @@ export function WormSlot({ appearance, width, height, rotate = 0, className = ""
       <img src={BRAND_ASSETS.worm} alt="" aria-hidden data-worm={appearance} style={{ ...style, objectFit: "cover" }} className={className} />
     );
   }
+  if (!SHOW_BRAND_PLACEHOLDERS) return null;
   return (
     <span
       aria-hidden

@@ -32,11 +32,11 @@ export default async function Phase1States({ searchParams }: PageProps<"/dev/pha
     case "where-known":
       return <main className="mx-auto min-h-dvh max-w-[430px] px-6 pt-[60px]"><WhereAreYou preview book={{ olWorkKey: "OL20893680W", title: "Piranesi", copyPageCount: 272 }} /></main>;
     case "today-first-run":
-      return <TodayView firstRun book={{ title: "Piranesi", authors: ["Susanna Clarke"], coverId: 10226290, unit: "page", page: 61, pct: 22.43, copyPageCount: 272 }} />;
+      return <TodayView firstRun others={[]} book={{ userBookId: "00000000-0000-4000-8000-000000000000", olWorkKey: "OL20893680W", marks: [4, 15, 31], title: "Piranesi", authors: ["Susanna Clarke"], coverId: 10226290, unit: "page", page: 61, pct: 22.43, copyPageCount: 272 }} />;
     case "today":
-      return <TodayView firstRun={false} book={{ title: "Piranesi", authors: ["Susanna Clarke"], coverId: 10226290, unit: "page", page: 156, pct: 57.35, copyPageCount: 272 }} />;
+      return <TodayView firstRun={false} others={[]} book={{ userBookId: "00000000-0000-4000-8000-000000000000", olWorkKey: "OL20893680W", marks: [4, 15, 31], title: "Piranesi", authors: ["Susanna Clarke"], coverId: 10226290, unit: "page", page: 156, pct: 57.35, copyPageCount: 272 }} />;
     case "today-percent":
-      return <TodayView firstRun={false} book={{ title: "Intermezzo", authors: ["Sally Rooney"], coverId: null, unit: "percent", page: null, pct: 41, copyPageCount: null }} />;
+      return <TodayView firstRun={false} others={[]} book={{ userBookId: "00000000-0000-4000-8000-000000000000", olWorkKey: "OL00000001W", marks: [], title: "Intermezzo", authors: ["Sally Rooney"], coverId: null, unit: "percent", page: null, pct: 41, copyPageCount: null }} />;
     case "want-to-read":
       return <WantToReadToday preview book={{ olWorkKey: "OL20893680W", title: "Piranesi", authors: ["Susanna Clarke"], coverId: 10226290, copyPageCount: 272 }} />;
     default:

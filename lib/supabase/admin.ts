@@ -5,7 +5,7 @@ import type { Database } from "./database.types";
 
 /**
  * Privileged client (secret key, bypasses RLS). Server-only, and only for the few jobs that need it:
- * caching Open Library works, and removing a deleted account's avatar file.
+ * caching Open Library works, and storing or removing the reader's own avatar file (incl. on account deletion).
  * Never use it to read or write reader content on a reader's behalf.
  */
 export function createAdminClient() {

@@ -1,6 +1,6 @@
 # TODO
 
-Prioritized project task list. Phase 0 foundation is merged in `reezy-production`; Phase 1 (sign in and add a book) passed QA on 2026-11-28 and is awaiting merge approval (PR #2; see `docs/QA.md`).
+Prioritized project task list. Phase 0 foundation is merged in `reezy-production`; Phase 1 merged (PR #2). Phases 2–6 built in PR #3 (2026-11-28); Phase 7 hardening in progress.
 
 ## Housekeeping (separate from V1 build, D61)
 
@@ -20,17 +20,31 @@ Prioritized project task list. Phase 0 foundation is merged in `reezy-production
 
 Speed to launch, without compromising security, privacy, authentication or data integrity. Google sign-in is **deferred** (not required for launch).
 
-- [ ] **Email delivery (requirement):** Resend SMTP on `reezy.me` configured in Supabase Auth, then a sign-in code delivered to an external (non-founder) email address. Supabase's built-in sender allows only a few emails per hour.
+- [x] **Email delivery (requirement):** Resend (account `nahnyonga@tharro.co`) with `reezy.me` verified; Supabase custom SMTP enabled; sign-in emails delivered from `info@reezy.me` (founder-confirmed 2026-11-28).
+- [x] Resend API key rotated; new key set in Supabase SMTP and Vercel; delivery with the new key verified (founder, 2026-11-28). The app itself never reads a Resend key (auth email goes through Supabase SMTP), so the Vercel copy can be removed.
+- [x] Old Resend key revoked; rotation complete (founder, 2026-11-28).
+- [ ] **Founder:** remove the unused Resend key variable from Vercel (the app never reads it).
+- [x] `info@reezy.me` is the official contact; inbound forwarding tested (founder, 2026-11-28).
 - [x] Remove the temporary auth diagnostic (2026-11-28, `8ef6167`)
 - [ ] Production smoke test after merging to `main`: sign in + add a book on the Production URL
 - [ ] Dev preview pages `/dev/foundations` and `/dev/phase-1` return 404 on Production. Already coded (`VERCEL_ENV === "production"` → `notFound()`); they show sample data only, make no writes, and are marked noindex. Verify during the Production smoke test.
 - [ ] Domain `reezy.me` connected to Vercel; Supabase Site URL and redirect URLs updated to match
 - [ ] Vercel commercial (Pro) plan (D61)
-- [ ] **Founder:** review/replace the DRAFT Terms and Privacy text
-- [ ] Logo and worm: replace with final assets, or hide the placeholders (see below)
+- [x] Terms of Service and Privacy Policy published at `/terms` and `/privacy` from `docs/legal/` (founder drafts + factual corrections to match V1); consent line on Welcome and the email sign-in screen; links in You settings
+- [x] Legal decisions approved (D67): operator Nahnyonga Todmia (New York, US), 18+, US launch, four Privacy corrections, manual moderation and privacy requests
+- [x] Age requirement shown in the consent line on Welcome and email sign-in (no age collection or gate)
+- [ ] At public launch: set `LEGAL_EFFECTIVE_DATE` to the launch date and `LEGAL_APPROVED = true` (removes the draft note, allows indexing)
+- [ ] `/terms` and `/privacy` return 200 signed out on Production (part of the Production smoke test)
+- [x] Logo and worm: placeholders are hidden on Production until the final files arrive (shown on Previews for design review; `SHOW_BRAND_PLACEHOLDERS` in lib/brand.ts)
 - [ ] Decide how to keep Supabase from pausing: the free plan pauses after about a week without activity, which would take the live demo down (Supabase Pro, or regular activity)
 - [ ] Performance tidy-up migration (see Phase 0 below)
 - [x] `rls_auto_enable` security finding reviewed: not a risk (2026-11-28, see `docs/QA.md`)
+
+## Before broader distribution or monetization
+
+- [ ] Formal legal review of the Terms and Privacy Policy (age, moderation, copyright, jurisdiction-specific privacy rights; governing law and dispute resolution are not yet in the Terms)
+- [ ] Register a DMCA designated agent with the US Copyright Office if relying on safe harbor for user content
+- [ ] Form a separate legal entity for Reezy and update the operator in both documents
 
 ## Outstanding brand assets (pre-launch design tasks, tracked separately)
 
@@ -62,22 +76,22 @@ Placeholders are currently visible. Before public launch, replace them, or hide 
 - [x] Phase 1: Auth (email one-time code; Google button hidden until configured) plus minimal onboarding (find a book → Reading + progress, or Want to Read), first-run Today, minimal Want to Read Today
 - [x] `SUPABASE_SECRET_KEY` confirmed working in the Vercel **Preview** environment (2026-11-28). Add it to local `.env.local` yourself if you want to add books locally.
 - [x] Book search on Open Library; cache works (editions deferred, D63)
-- [ ] Library statuses (Want to Read / Reading / Finished) and My Books
-- [ ] Progress logging: page or %, "How many pages is your copy?", normalization, and status auto-updates
-- [ ] Today screen: most recently updated Reading book, switcher, Log Progress, Leave a Thought
-- [ ] Check-in flow: "Anything you want to remember?", Thought, Just Me / Shared
-- [ ] Thoughts: create, edit text/privacy, delete, per-book history
-- [ ] Reflection: eligibility rule, chains, skip limit, response as a linked Thought
-- [ ] Finishing: reading journey plus the final question as a Thought at 100%
+- [x] Library statuses (Want to Read / Reading / Finished) and My Books
+- [x] Progress logging: page or %, "How many pages is your copy?", normalization, and status auto-updates
+- [x] Today screen: most recently updated Reading book, switcher, Log Progress, Leave a Thought
+- [x] Check-in flow: "Anything you want to remember?", Thought, Just Me / Shared
+- [x] Thoughts: create, edit text/privacy, delete, per-book history
+- [x] Reflection: eligibility rule, chains, skip limit, response as a linked Thought
+- [x] Finishing: reading journey plus the final question as a Thought at 100%
 
 ## Later: shared layer and polish
 
-- [ ] Book page with the spoiler-aware shared conversation
-- [ ] Likes and replies (inheriting the parent position, with the "up to this point" UI note)
-- [ ] In-app "recent replies" on Today
-- [ ] Report action plus reports table
-- [ ] You: display name, avatar (Supabase Storage), Thought history, inline settings
-- [ ] Responsive QA on desktop and mobile; accessibility pass
+- [x] Book page with the spoiler-aware shared conversation
+- [x] Likes and replies (inheriting the parent position, with the "up to this point" UI note)
+- [x] In-app "recent replies" on Today
+- [x] Report action plus reports table
+- [x] You: display name, avatar (Supabase Storage), Thought history, inline settings
+- [ ] Responsive QA on desktop and mobile; accessibility pass (founder QA session before launch)
 
 ## Done
 
