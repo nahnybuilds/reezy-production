@@ -1,12 +1,12 @@
 # Reezy Terms of Service
 
-Effective date: November 28, 2026
+Effective date: {{EFFECTIVE_DATE}}
 
 ## 1. About Reezy
-Reezy is a reading discovery and tracking service that lets you record reading progress, save reflections, discover books and participate in reader conversations. These terms govern your use of Reezy at reezy.me and its related services. In these terms, Reezy, we and us refer to the operator of the service. Contact us at info@reezy.me.
+Reezy is a reading discovery and tracking service that lets you record reading progress, save reflections, discover books and participate in reader conversations. These terms govern your use of Reezy at reezy.me and its related services. Reezy is operated by Nahnyonga Todmia, an individual based in New York, United States. In these terms, Reezy, we and us refer to that operator. Reezy is offered to users in the United States. Contact us at info@reezy.me.
 
 ## 2. Eligibility and accounts
-You must be at least 13 years old to use Reezy. If you are under the age of majority where you live, you must have permission from a parent or legal guardian. You must provide accurate account information, protect your sign-in codes and notify us of suspected unauthorized access. Do not access another person's account without permission.
+You must be at least 18 years old to use Reezy. By creating an account, you confirm that you are 18 or older. You must provide accurate account information, protect your sign-in codes and notify us of suspected unauthorized access. Do not access another person's account without permission.
 
 ## 3. Your content
 You retain ownership of your Thoughts, replies and other original content. You grant Reezy a nonexclusive, worldwide, royalty-free license to store, reproduce, process and display that content solely to operate, secure and provide the service according to your sharing choices. This license ends when the content is deleted, except as necessary for lawful retention, backups or resolution of disputes. You are responsible for having the rights needed to post your content.

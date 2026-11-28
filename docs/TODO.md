@@ -22,7 +22,8 @@ Speed to launch, without compromising security, privacy, authentication or data 
 
 - [x] **Email delivery (requirement):** Resend (account `nahnyonga@tharro.co`) with `reezy.me` verified; Supabase custom SMTP enabled; sign-in emails delivered from `info@reezy.me` (founder-confirmed 2026-11-28).
 - [x] Resend API key rotated; new key set in Supabase SMTP and Vercel; delivery with the new key verified (founder, 2026-11-28). The app itself never reads a Resend key (auth email goes through Supabase SMTP), so the Vercel copy can be removed.
-- [ ] Revoke the old Resend key in Resend, if not already done.
+- [x] Old Resend key revoked; rotation complete (founder, 2026-11-28).
+- [ ] **Founder:** remove the unused Resend key variable from Vercel (the app never reads it).
 - [x] `info@reezy.me` is the official contact; inbound forwarding tested (founder, 2026-11-28).
 - [x] Remove the temporary auth diagnostic (2026-11-28, `8ef6167`)
 - [ ] Production smoke test after merging to `main`: sign in + add a book on the Production URL
@@ -30,12 +31,20 @@ Speed to launch, without compromising security, privacy, authentication or data 
 - [ ] Domain `reezy.me` connected to Vercel; Supabase Site URL and redirect URLs updated to match
 - [ ] Vercel commercial (Pro) plan (D61)
 - [x] Terms of Service and Privacy Policy published at `/terms` and `/privacy` from `docs/legal/` (founder drafts + factual corrections to match V1); consent line on Welcome and the email sign-in screen; links in You settings
-- [ ] **Founder:** approve the legal decisions (operator name/jurisdiction, minimum age, effective date, the four factual corrections), then set `LEGAL_APPROVED = true` to remove the draft note and allow indexing
+- [x] Legal decisions approved (D67): operator Nahnyonga Todmia (New York, US), 18+, US launch, four Privacy corrections, manual moderation and privacy requests
+- [x] Age requirement shown in the consent line on Welcome and email sign-in (no age collection or gate)
+- [ ] At public launch: set `LEGAL_EFFECTIVE_DATE` to the launch date and `LEGAL_APPROVED = true` (removes the draft note, allows indexing)
 - [ ] `/terms` and `/privacy` return 200 signed out on Production (part of the Production smoke test)
 - [x] Logo and worm: placeholders are hidden on Production until the final files arrive (shown on Previews for design review; `SHOW_BRAND_PLACEHOLDERS` in lib/brand.ts)
 - [ ] Decide how to keep Supabase from pausing: the free plan pauses after about a week without activity, which would take the live demo down (Supabase Pro, or regular activity)
 - [ ] Performance tidy-up migration (see Phase 0 below)
 - [x] `rls_auto_enable` security finding reviewed: not a risk (2026-11-28, see `docs/QA.md`)
+
+## Before broader distribution or monetization
+
+- [ ] Formal legal review of the Terms and Privacy Policy (age, moderation, copyright, jurisdiction-specific privacy rights; governing law and dispute resolution are not yet in the Terms)
+- [ ] Register a DMCA designated agent with the US Copyright Office if relying on safe harbor for user content
+- [ ] Form a separate legal entity for Reezy and update the operator in both documents
 
 ## Outstanding brand assets (pre-launch design tasks, tracked separately)
 

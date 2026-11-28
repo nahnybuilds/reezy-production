@@ -30,7 +30,7 @@ export default async function Welcome({ searchParams }: PageProps<"/welcome">) {
             Continue with email
           </Link>
           <p className="text-label text-pink">
-            By continuing, you agree to our{" "}
+            By continuing, you confirm you&rsquo;re 18 or older, agree to our{" "}
             <Link href="/terms" className="underline underline-offset-2">Terms of Service</Link> and acknowledge our{" "}
             <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
           </p>

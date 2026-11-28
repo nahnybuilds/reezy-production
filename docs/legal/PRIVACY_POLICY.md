@@ -1,8 +1,8 @@
 # Reezy Privacy Policy
 
-Effective date: November 28, 2026
+Effective date: {{EFFECTIVE_DATE}}
 
-This policy explains how Reezy handles personal information when you use our reading discovery, tracking and community service. Contact the service operator at info@reezy.me.
+This policy explains how Reezy handles personal information when you use our reading discovery, tracking and community service. Reezy is operated by Nahnyonga Todmia, an individual based in New York, United States (Reezy, we or us). Contact us at info@reezy.me.
 
 ## 1. Information we collect
 - Account information: email address, account identifiers, and any display name or avatar you choose to provide.
@@ -38,8 +38,8 @@ We use technical and organizational safeguards designed to protect information, 
 ## 8. Your privacy choices and rights
 Depending on where you live, you may have rights to access, correct, delete or obtain a copy of personal information, restrict or object to processing, withdraw consent, or appeal a privacy decision. You may also have the right to complain to a privacy regulator. Contact info@reezy.me to exercise these rights. We may verify your identity before responding. We will not unlawfully discriminate against you for exercising privacy rights.
 
-## 9. Children
-Reezy is not directed to children under 13 and does not knowingly collect personal information from them. If you believe a child under 13 has provided information, contact us so we can investigate and take appropriate action.
+## 9. Age requirement
+Reezy is intended for adults 18 and older and is not directed to anyone under 18. We do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has created an account, contact us at info@reezy.me so we can investigate and delete the account.
 
 ## 10. Changes and contact
 We will post updates to this policy with a revised effective date and provide additional notice when required. For privacy questions or requests, contact info@reezy.me.
