@@ -28,6 +28,16 @@ export type MarginEntry<T extends ThoughtLike> = {
   reflections: { thought: T; reflectingOn: T | null }[];
 };
 
+/**
+ * Which book a Thought may be saved to. A final reflection (D28) belongs only to a finished book — this
+ * stops a finish flow from ever attaching it to a different, still-Reading book.
+ */
+export function thoughtTargetError(t: { isFinal: boolean; status: "want_to_read" | "reading" | "finished" }): string | null {
+  if (t.status === "want_to_read") return "Start reading this book to leave a Thought.";
+  if (t.isFinal && t.status !== "finished") return "The final reflection belongs to a finished book. Please try finishing again.";
+  return null;
+}
+
 /** Trim and validate a Thought body. Returns null when it can't be saved. */
 export function cleanThoughtBody(raw: string): string | null {
   const body = raw.replace(/\r\n/g, "\n").trim();

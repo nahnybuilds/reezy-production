@@ -72,13 +72,19 @@ Environment: Vercel **Preview** for branch `phase-1/sign-in-and-add-a-book` (PR 
 
 New functionality, critical journeys, privacy and destructive actions only:
 
-- [ ] Check-in with a Thought, and Leave a Thought, on desktop and iPhone (keyboard never covers Save)
-- [ ] Book page: Want to read → Start reading; two Reading books → Today switcher
+- [x] Check-in with a Thought on desktop (4:38 pm); independent Thoughts grouped by book (4:43 pm). iPhone pending.
+- [x] Books, search, Want to Read → Start reading (4:42 pm); Today switcher with two Reading books (4:44 pm)
 - [ ] Edit, share, make Just Me and delete a Thought from the … menu
-- [ ] Reflection: a Thought resurfaces ~10 points later; Respond creates a chained Thought; leaving it waits on Today
-- [ ] Finish: celebration → final question → Your journey
+- [x] Reflection resurfacing and linked responses (4:44–4:45 pm)
+- [ ] Finish: celebration → final question → Your journey — **P0 found 4:45 pm** (finishing one of two Reading books named and saved to the other book); fixed, retest pending
 - [ ] Two accounts: share a Thought, reader behind sees "ahead" count only, reader past it can like/reply/report; author sees the Today reply notice
 - [ ] You: change name and photo; delete a **test** account
+
+### Findings
+
+- **P0 (fixed, retest pending):** finishing Piranesi while O Alquimista was Reading showed "You finished O Alquimista" and saved the final reflection to O Alquimista (database: `is_final`, 100%, private, on the Reading book). Root cause and fix in `docs/TROUBLESHOOTING.md`; regression test in `lib/reading/thoughts.test.ts`. The misfiled Thought in the founder's test data is left as is (no data changes without approval).
+- **Privacy default verified:** every Thought in the database is private (4 of 4); the composer starts with sharing off and the server defaults to private. The switch label now reads "Share with readers at p. N" (off: just me), per DESIGN §3, so sharing is clearly an intentional action.
+- **P2:** raw Markdown in book descriptions (backlog #13).
 
 ### Security findings
 

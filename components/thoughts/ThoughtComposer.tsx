@@ -141,7 +141,10 @@ export function ThoughtComposer({ prompt, copy, lead, positionLabel, onTagClick,
           <span aria-hidden className={`relative inline-flex h-6 w-10 rounded-full transition-colors ${shared ? "bg-plum" : "bg-rule"}`}>
             <span className={`absolute top-[3px] size-[18px] rounded-full bg-surface shadow-cover-sm transition-all ${shared ? "left-[19px]" : "left-[3px]"}`} />
           </span>
-          {shared ? `Shared with readers at ${where}` : "Just me"}
+          <span className="flex flex-col items-start leading-tight">
+            <span>{shared ? `Shared with readers at ${where}` : `Share with readers at ${where}`}</span>
+            <span className="text-ink-muted">{shared ? "Readers who've reached this point can see it" : "Off: just me"}</span>
+          </span>
         </button>
         <span className="flex items-center gap-1">
           {extraActions}

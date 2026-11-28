@@ -38,3 +38,5 @@ Severity guide (agreed 2026-11-28):
 | 10 | Unread reply count on the Thought itself ("2 new") | Phases 2–6 build, 2026-11-28 | V1 shows total reply counts in Your margin and the Today notice line. |
 | 11 | Content Security Policy header | Phases 2–6 build, 2026-11-28 | Other security headers are in place; add CSP once Supabase/Open Library origins are final. |
 | 12 | Dates use UTC for "12 Sep" labels and reflection day counts | Phases 2–6 build, 2026-11-28 | Late-evening Thoughts can show the next day's date for readers west of UTC. |
+| 13 | Book descriptions show raw Markdown (e.g. asterisks in Piranesi's) | Founder QA, 2026-11-28 | Open Library descriptions can contain Markdown; strip or render it. |
+| 14 | Component-level UI tests (React Testing Library) for the check-in and finish flows | Finish-flow bug, 2026-11-28 | Needs a new dev dependency; the server guard and unit test cover the regression for launch. |

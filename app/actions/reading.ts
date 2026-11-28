@@ -8,7 +8,7 @@ import { GENERIC_ERROR, messageForDbError, NEED_NAME, SESSION_ENDED } from "@/li
 import { MAX_COPY_PAGES, PROGRESS_ERROR_COPY, validateProgress, type Unit } from "@/lib/reading/position";
 import { ensureDisplayName } from "@/lib/reading/profile-server";
 import { firstThought, reflectionAfterCheckIn, type ReflectionPrompt } from "@/lib/reading/reflection-server";
-import { cleanThoughtBody, MAX_THOUGHT_LENGTH } from "@/lib/reading/thoughts";
+import { cleanThoughtBody, MAX_THOUGHT_LENGTH, thoughtTargetError } from "@/lib/reading/thoughts";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 
@@ -83,7 +83,9 @@ export async function logProgress(input: z.infer<typeof progressSchema>): Promis
     position.status === "finished" ? firstThought(s.supabase, current.work_id, s.userId) : Promise.resolve(null),
   ]);
 
-  refreshAll();
+  // Finishing: don't refresh the page yet. Today would swap in another Reading book underneath the
+  // finish flow; FinishMoment navigates to Your journey (and refreshes) when it's done.
+  if (position.status !== "finished") refreshAll();
   return { ok: true, position, reflection, firstThought: first };
 }
 
@@ -157,8 +159,10 @@ export async function saveThought(input: z.infer<typeof thoughtSchema>): Promise
   const s = await session();
   if (!s) return { ok: false, message: SESSION_ENDED };
 
-  const { data: ub } = await s.supabase.from("user_books").select("id, work_id").eq("id", parsed.data.userBookId).maybeSingle();
+  const { data: ub } = await s.supabase.from("user_books").select("id, work_id, status").eq("id", parsed.data.userBookId).maybeSingle();
   if (!ub) return { ok: false, message: GENERIC_ERROR };
+  const targetError = thoughtTargetError({ isFinal: parsed.data.isFinal ?? false, status: ub.status });
+  if (targetError) return { ok: false, message: targetError };
   const privacy = parsed.data.privacy ?? "private";
   if (privacy === "shared" && !(await ensureDisplayName(s.supabase, s.userId, parsed.data.displayName))) return { ok: false, message: NEED_NAME };
 

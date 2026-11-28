@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMargin, cleanThoughtBody, shortDate, thoughtPositionLabel, type ThoughtLike } from "./thoughts";
+import { buildMargin, cleanThoughtBody, shortDate, thoughtPositionLabel, thoughtTargetError, type ThoughtLike } from "./thoughts";
 
 function t(id: string, pct: number, extra: Partial<ThoughtLike> = {}): ThoughtLike {
   return {
@@ -58,5 +58,21 @@ describe("buildMargin", () => {
   it("shows a reflection on its own when its original Thought is gone", () => {
     const orphan = t("r", 50, { parentThoughtId: "gone", chainRootId: "gone" });
     expect(buildMargin([orphan]).map((m) => m.thought.id)).toEqual(["r"]);
+  });
+});
+
+describe("thoughtTargetError — finishing one book while another stays Reading (regression, 2026-11-28)", () => {
+  // Bug: finishing Piranesi while O Alquimista was also Reading saved the final reflection to O Alquimista.
+  // The server now refuses a final reflection for any book that isn't finished.
+  it("accepts the final reflection on the book that was just finished", () => {
+    expect(thoughtTargetError({ isFinal: true, status: "finished" })).toBeNull();
+  });
+  it("refuses a final reflection on the other book that is still Reading", () => {
+    expect(thoughtTargetError({ isFinal: true, status: "reading" })).toMatch(/finished book/);
+  });
+  it("still allows ordinary Thoughts on Reading and Finished books, never on Want to Read", () => {
+    expect(thoughtTargetError({ isFinal: false, status: "reading" })).toBeNull();
+    expect(thoughtTargetError({ isFinal: false, status: "finished" })).toBeNull();
+    expect(thoughtTargetError({ isFinal: false, status: "want_to_read" })).toMatch(/Start reading/);
   });
 });

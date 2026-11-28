@@ -24,3 +24,13 @@ Known issues and how they were solved, so we don't repeat the investigation.
 ## Supabase project paused (free plan)
 
 Free projects pause after about a week of inactivity, and every request then fails. Resume it in the Supabase dashboard (Project → **Resume project**). The resume window is limited (the dashboard shows the deadline). After resuming, wait until the status is **Active / Healthy** before testing; it reports "coming up" for a minute or two.
+
+## Finishing a book attached the final reflection to another book
+
+**Date:** 2026-11-28 (found in founder QA on PR #3, fixed before merge).
+
+**Symptom:** with two books Reading, finishing one showed "You finished {the other book}" and saved the final reflection to the other book.
+
+**Root cause:** logging the finishing progress revalidated the page. Today re-rendered with the remaining Reading book, and the still-open check-in sheet took the new book from its props.
+
+**Fix:** (1) no page refresh when a check-in finishes a book (the finish flow navigates to Your journey itself); (2) the check-in sheet snapshots the book it was opened for; (3) the server refuses a final reflection for a book that isn't finished (`thoughtTargetError`, unit tested).

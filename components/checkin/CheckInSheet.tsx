@@ -41,7 +41,11 @@ type Props = {
  * The check-in sheet (DESIGN §3): one sheet, two steps. Step 1 "Where are you?", step 2 one prompt.
  * When a reflection is due it is step 2's primary prompt (D37); finishing opens the full-screen moment.
  */
-export function CheckInSheet({ book, open, start, reflection: initialReflection = null, onClose }: Props) {
+export function CheckInSheet({ book: bookProp, open, start, reflection: initialReflection = null, onClose }: Props) {
+  // Snapshot the book this sheet was opened for. If the page behind it re-renders (e.g. Today switches to
+  // another Reading book after this one is finished), every step — celebration, final reflection, journey —
+  // stays tied to the original book.
+  const [book] = useState(bookProp);
   const [step, setStep] = useState<Step>(start);
   const [pos, setPos] = useState<SavedPosition>({ status: book.status, pct: book.pct, page: book.page, unit: book.unit, copyPageCount: book.copyPageCount });
   const [justSaved, setJustSaved] = useState(false);
