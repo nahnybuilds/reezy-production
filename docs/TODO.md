@@ -1,6 +1,6 @@
 # TODO
 
-Prioritized project task list. Phase 0 foundation is merged in `reezy-production`; Phase 1 (sign in and add a book) passed QA on 2026-11-28 and is awaiting merge approval (PR #2; see `docs/QA.md`).
+Prioritized project task list. Phase 0 foundation is merged in `reezy-production`; Phase 1 merged (PR #2). Phases 2–6 built in PR #3 (2026-11-28); Phase 7 hardening in progress.
 
 ## Housekeeping (separate from V1 build, D61)
 
@@ -28,7 +28,7 @@ Speed to launch, without compromising security, privacy, authentication or data 
 - [ ] Domain `reezy.me` connected to Vercel; Supabase Site URL and redirect URLs updated to match
 - [ ] Vercel commercial (Pro) plan (D61)
 - [ ] **Founder:** review/replace the DRAFT Terms and Privacy text
-- [ ] Logo and worm: replace with final assets, or hide the placeholders (see below)
+- [x] Logo and worm: placeholders are hidden on Production until the final files arrive (shown on Previews for design review; `SHOW_BRAND_PLACEHOLDERS` in lib/brand.ts)
 - [ ] Decide how to keep Supabase from pausing: the free plan pauses after about a week without activity, which would take the live demo down (Supabase Pro, or regular activity)
 - [ ] Performance tidy-up migration (see Phase 0 below)
 - [x] `rls_auto_enable` security finding reviewed: not a risk (2026-11-28, see `docs/QA.md`)
@@ -63,22 +63,22 @@ Placeholders are currently visible. Before public launch, replace them, or hide 
 - [x] Phase 1: Auth (email one-time code; Google button hidden until configured) plus minimal onboarding (find a book → Reading + progress, or Want to Read), first-run Today, minimal Want to Read Today
 - [x] `SUPABASE_SECRET_KEY` confirmed working in the Vercel **Preview** environment (2026-11-28). Add it to local `.env.local` yourself if you want to add books locally.
 - [x] Book search on Open Library; cache works (editions deferred, D63)
-- [ ] Library statuses (Want to Read / Reading / Finished) and My Books
-- [ ] Progress logging: page or %, "How many pages is your copy?", normalization, and status auto-updates
-- [ ] Today screen: most recently updated Reading book, switcher, Log Progress, Leave a Thought
-- [ ] Check-in flow: "Anything you want to remember?", Thought, Just Me / Shared
-- [ ] Thoughts: create, edit text/privacy, delete, per-book history
-- [ ] Reflection: eligibility rule, chains, skip limit, response as a linked Thought
-- [ ] Finishing: reading journey plus the final question as a Thought at 100%
+- [x] Library statuses (Want to Read / Reading / Finished) and My Books
+- [x] Progress logging: page or %, "How many pages is your copy?", normalization, and status auto-updates
+- [x] Today screen: most recently updated Reading book, switcher, Log Progress, Leave a Thought
+- [x] Check-in flow: "Anything you want to remember?", Thought, Just Me / Shared
+- [x] Thoughts: create, edit text/privacy, delete, per-book history
+- [x] Reflection: eligibility rule, chains, skip limit, response as a linked Thought
+- [x] Finishing: reading journey plus the final question as a Thought at 100%
 
 ## Later: shared layer and polish
 
-- [ ] Book page with the spoiler-aware shared conversation
-- [ ] Likes and replies (inheriting the parent position, with the "up to this point" UI note)
-- [ ] In-app "recent replies" on Today
-- [ ] Report action plus reports table
-- [ ] You: display name, avatar (Supabase Storage), Thought history, inline settings
-- [ ] Responsive QA on desktop and mobile; accessibility pass
+- [x] Book page with the spoiler-aware shared conversation
+- [x] Likes and replies (inheriting the parent position, with the "up to this point" UI note)
+- [x] In-app "recent replies" on Today
+- [x] Report action plus reports table
+- [x] You: display name, avatar (Supabase Storage), Thought history, inline settings
+- [ ] Responsive QA on desktop and mobile; accessibility pass (founder QA session before launch)
 
 ## Done
 

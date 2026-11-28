@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AppNav } from "@/components/nav/AppNav";
 import { Onboarding } from "@/components/onboarding/Onboarding";
 import { TodayView } from "@/components/today/TodayView";
 import { WantToReadToday } from "@/components/today/WantToReadToday";
@@ -114,5 +115,15 @@ export default async function Today({ searchParams }: PageProps<"/">) {
     );
   }
 
+  // Finished everything? Not a first run: keep the navigation and skip the welcome copy (DESIGN §4 Finishing, step 4).
+  const { count: finished } = await supabase.from("user_books").select("id", { count: "exact", head: true }).eq("user_id", auth.user.id);
+  if ((finished ?? 0) > 0) {
+    return (
+      <>
+        <AppNav />
+        <Onboarding returning />
+      </>
+    );
+  }
   return <Onboarding />;
 }

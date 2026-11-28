@@ -9,6 +9,8 @@ import { BookSearch } from "./BookSearch";
 import { WhereAreYou } from "./WhereAreYou";
 
 type Props = {
+  /** A returning reader with nothing Reading or Want to Read (e.g. just finished a book). */
+  returning?: boolean;
   /** Dev preview only. */
   previewResults?: BookResult[];
   previewQuery?: string;
@@ -19,7 +21,7 @@ type Props = {
  * "Where are you?" → Today. Alternative path: "Not reading anything right now" → pick a book →
  * Want to Read → Today shows it with Start reading.
  */
-export function Onboarding({ previewResults, previewQuery }: Props) {
+export function Onboarding({ returning = false, previewResults, previewQuery }: Props) {
   const [mode, setMode] = useState<"reading" | "want">("reading");
   const [picked, setPicked] = useState<BookResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,10 +51,10 @@ export function Onboarding({ previewResults, previewQuery }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-6 pt-[70px] pb-6">
+    <main className={`mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-6 pt-[70px] ${returning ? "pb-28 md:pb-6" : "pb-6"}`}>
       <div className="flex flex-col gap-5">
-        <p className="text-label text-plum">Welcome to Reezy</p>
-        <h1 className="text-heading">{mode === "reading" ? "What are you reading right now?" : "Pick a book to read next."}</h1>
+        <p className="text-label text-plum">{returning ? "Nothing on the go" : "Welcome to Reezy"}</p>
+        <h1 className="text-heading">{mode === "reading" ? (returning ? "What are you reading next?" : "What are you reading right now?") : "Pick a book to read next."}</h1>
         <BookSearch onPick={pick} previewResults={previewResults} previewQuery={previewQuery} disabled={pending} />
         {error && <p role="alert" className="text-label text-danger">{error}</p>}
       </div>

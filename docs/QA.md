@@ -46,6 +46,40 @@ Environment: Vercel **Preview** for branch `phase-1/sign-in-and-add-a-book` (PR 
 - [x] PR #2 mergeable with no conflicts (GitHub `mergeable_state: clean`); founder authorized the merge (2026-11-28)
 - Google sign-in stays hidden for the MVP launch (founder decision, 2026-11-28)
 
+## Phases 2–6 — Core loop, reflection, finishing, shared layer, You (PR #3)
+
+### Automated (every push: GitHub Actions `check` + Vercel Preview build)
+
+- Lint, typecheck, production build: pass.
+- 49 unit and database-policy tests pass, including new suites for Thought helpers (`lib/reading/thoughts.test.ts`: body cleaning, position labels, dates, reflection-chain grouping) and reflection rules (`lib/reading/reflection.test.ts`: 10-point threshold, largest gap, chains continue from the newest Thought, skip limit, final Thoughts never resurface, D62 headlines).
+
+### Database checks as real accounts (rolled back, isolated test rows; 2026-11-28)
+
+| Check | Result |
+|---|---|
+| Saving a Thought ignores client-sent position; uses the reader's place | Pass (p. 50 of 197) |
+| Edit sets `edited_at`; soft delete erases text, keeps the row, forces Just Me | Pass |
+| "I finished it" → Finished at the copy's last page; final Thought at 100% | Pass |
+| Correcting below 100% → Reading again (D27); Move to Want to Read | Pass |
+| Remove from library: row and check-ins gone, Thoughts kept; other books untouched | Pass |
+| Reflection: event shown → response saved at current place, linked to the original in the same chain → event resolved | Pass |
+| Spoilers: reader at 7% sees 0 of a Thought at 15.5% and is told "1 ahead"; at 20% sees it | Pass |
+| A private Thought is never visible to another reader | Pass |
+| Like, reply and report by another reader | Pass |
+| Author makes it Just Me → Thought, replies and likes hidden from others, rows kept | Pass |
+
+### Founder manual QA (one consolidated session, before launch)
+
+New functionality, critical journeys, privacy and destructive actions only:
+
+- [ ] Check-in with a Thought, and Leave a Thought, on desktop and iPhone (keyboard never covers Save)
+- [ ] Book page: Want to read → Start reading; two Reading books → Today switcher
+- [ ] Edit, share, make Just Me and delete a Thought from the … menu
+- [ ] Reflection: a Thought resurfaces ~10 points later; Respond creates a chained Thought; leaving it waits on Today
+- [ ] Finish: celebration → final question → Your journey
+- [ ] Two accounts: share a Thought, reader behind sees "ahead" count only, reader past it can like/reply/report; author sees the Today reply notice
+- [ ] You: change name and photo; delete a **test** account
+
 ### Security findings
 
 - **`rls_auto_enable` (Supabase security advisor, "public can execute SECURITY DEFINER function"): reviewed 2026-11-28, not a risk.** It is Supabase's own auto-enable-RLS helper (not in our migrations), attached to the `ensure_rls` event trigger. It returns `event_trigger`, so Postgres refuses to run it when called directly, and all it does is turn row-level security **on** for newly created tables. No change needed. Optional hygiene later: revoke EXECUTE from `anon`/`authenticated` to quiet the advisor.
