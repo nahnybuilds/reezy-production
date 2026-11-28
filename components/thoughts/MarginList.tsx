@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { deleteThought, editThought } from "@/app/actions/reading";
+import { setThoughtPrivacy } from "@/app/actions/social";
 import { Button } from "@/components/ui/Button";
 import { buildMargin, shortDate, thoughtPositionLabel, type ThoughtLike } from "@/lib/reading/thoughts";
 
@@ -10,19 +12,26 @@ import { buildMargin, shortDate, thoughtPositionLabel, type ThoughtLike } from "
  * in the margin, serif text, muted date, a … menu. Reflection chains are threaded in pink under the
  * original Thought ("· reflecting on p. 84").
  */
-export function MarginList({ thoughts, empty }: { thoughts: ThoughtLike[]; empty?: React.ReactNode }) {
+type Extras = {
+  /** Reply counts for the reader's shared Thoughts (in-app reply visibility, PRODUCT §9). */
+  replyCounts?: Record<string, number>;
+  /** Links "N replies" to the thread on the book page. */
+  olWorkKey?: string;
+};
+
+export function MarginList({ thoughts, empty, replyCounts, olWorkKey }: { thoughts: ThoughtLike[]; empty?: React.ReactNode } & Extras) {
   const entries = buildMargin(thoughts);
   if (!entries.length) return <>{empty ?? null}</>;
   return (
     <ol className="flex flex-col">
       {entries.map((e, i) => (
         <li key={e.thought.id} className="flex flex-col">
-          <MarginThought thought={e.thought} last={i === entries.length - 1 && !e.reflections.length} />
+          <MarginThought thought={e.thought} last={i === entries.length - 1 && !e.reflections.length} replies={replyCounts?.[e.thought.id]} olWorkKey={olWorkKey} />
           {e.reflections.length > 0 && (
             <ol className="ml-[6px] flex flex-col border-l-2 border-pink pl-6">
               {e.reflections.map((r) => (
                 <li key={r.thought.id}>
-                  <MarginThought thought={r.thought} reflectingOn={r.reflectingOn ? thoughtPositionLabel(r.reflectingOn) : null} last />
+                  <MarginThought thought={r.thought} reflectingOn={r.reflectingOn ? thoughtPositionLabel(r.reflectingOn) : null} last replies={replyCounts?.[r.thought.id]} olWorkKey={olWorkKey} />
                 </li>
               ))}
             </ol>
@@ -33,8 +42,9 @@ export function MarginList({ thoughts, empty }: { thoughts: ThoughtLike[]; empty
   );
 }
 
-function MarginThought({ thought, reflectingOn, last }: { thought: ThoughtLike; reflectingOn?: string | null; last?: boolean }) {
-  const [mode, setMode] = useState<"view" | "menu" | "edit" | "confirm-delete">("view");
+function MarginThought({ thought, reflectingOn, last, replies, olWorkKey }: { thought: ThoughtLike; reflectingOn?: string | null; last?: boolean; replies?: number; olWorkKey?: string }) {
+  const [mode, setMode] = useState<"view" | "menu" | "edit" | "confirm-delete" | "name">("view");
+  const [name, setName] = useState("");
   const [draft, setDraft] = useState(thought.body ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -61,7 +71,10 @@ function MarginThought({ thought, reflectingOn, last }: { thought: ThoughtLike; 
     setError(null);
     startTransition(async () => {
       const res = await action();
-      if (!res.ok) return setError(res.message ?? "Something went wrong. Please try again.");
+      if (!res.ok) {
+        if (res.message?.startsWith("Add a display name")) setMode("name");
+        return setError(res.message ?? "Something went wrong. Please try again.");
+      }
       after();
     });
   }
@@ -95,6 +108,11 @@ function MarginThought({ thought, reflectingOn, last }: { thought: ThoughtLike; 
           {mode === "menu" && (
             <div role="menu" className="absolute top-8 right-0 z-20 w-44 rounded-block border border-rule bg-surface p-1.5 shadow-dialog">
               <button role="menuitem" type="button" onClick={() => { setDraft(thought.body ?? ""); setMode("edit"); }} className="w-full rounded-[10px] px-3 py-2.5 text-left text-body text-ink hover:bg-paper">Edit</button>
+              {thought.privacy === "private" ? (
+                <button role="menuitem" type="button" disabled={pending} onClick={() => run(() => setThoughtPrivacy(thought.id, "shared"), () => setMode("view"))} className="w-full rounded-[10px] px-3 py-2.5 text-left text-body text-ink hover:bg-paper">Share with readers</button>
+              ) : (
+                <button role="menuitem" type="button" disabled={pending} onClick={() => run(() => setThoughtPrivacy(thought.id, "private"), () => setMode("view"))} className="w-full rounded-[10px] px-3 py-2.5 text-left text-body text-ink hover:bg-paper">Make it Just me</button>
+              )}
               <button role="menuitem" type="button" onClick={() => setMode("confirm-delete")} className="w-full rounded-[10px] px-3 py-2.5 text-left text-body-strong text-danger hover:bg-paper">Delete</button>
             </div>
           )}
@@ -123,6 +141,32 @@ function MarginThought({ thought, reflectingOn, last }: { thought: ThoughtLike; 
           </div>
         ) : (
           <p className="mt-1.5 whitespace-pre-line break-words text-thought text-ink">{thought.body}</p>
+        )}
+
+        {thought.privacy === "shared" && olWorkKey && mode === "view" && (
+          <Link href={`/book/${olWorkKey}?tab=readers&thread=${thought.id}`} className="mt-1.5 inline-block text-label text-plum underline underline-offset-4">
+            {replies ? `${replies} ${replies === 1 ? "reply" : "replies"}` : "Open thread"}
+          </Link>
+        )}
+
+        {mode === "name" && (
+          <form
+            className="mt-3 flex flex-col gap-2 rounded-block border border-rule bg-surface p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(() => setThoughtPrivacy(thought.id, "shared", name), () => setMode("view"));
+            }}
+          >
+            <p className="text-body-strong">Only readers who&rsquo;ve reached {pos} will see this.</p>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-label text-ink">Your name, as readers will see it</span>
+              <input autoFocus value={name} maxLength={40} onChange={(e) => setName(e.target.value)} className="h-11 rounded-[12px] border border-rule bg-surface px-3 text-body focus:border-plum focus:outline-none" />
+            </label>
+            <div className="flex justify-end gap-1">
+              <Button size="sm" variant="quiet" type="button" onClick={() => { setMode("view"); setError(null); }}>Cancel</Button>
+              <Button size="sm" type="submit" className="px-5" disabled={pending || !name.trim()}>Share</Button>
+            </div>
+          </form>
         )}
 
         {mode === "confirm-delete" && (

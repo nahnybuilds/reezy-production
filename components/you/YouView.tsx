@@ -2,21 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { signOut } from "@/app/actions/reading";
 import { MarginList } from "@/components/thoughts/MarginList";
-import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/components/ui/Avatar";
 import { Cover } from "@/components/ui/Cover";
+import { YouSettings } from "./YouSettings";
 import type { ThoughtLike } from "@/lib/reading/thoughts";
 
 export type BookThoughts = { olWorkKey: string; title: string; author: string | null; coverId: number | null; thoughts: ThoughtLike[] };
 
-function initials(name: string | null, email: string | null) {
-  const src = name?.trim() || email?.split("@")[0] || "?";
-  const parts = src.split(/\s+/).filter(Boolean);
-  return (parts.length > 1 ? parts[0][0] + parts[1][0] : src.slice(0, 2)).toUpperCase();
-}
-
-export function YouView({ name, email, books }: { name: string | null; email: string | null; books: BookThoughts[] }) {
+export function YouView({ name, email, avatarUrl, books }: { name: string | null; email: string | null; avatarUrl: string | null; books: BookThoughts[] }) {
   const [filter, setFilter] = useState<"all" | "shared">("all");
   const [settings, setSettings] = useState(false);
   const shown = books
@@ -26,7 +20,7 @@ export function YouView({ name, email, books }: { name: string | null; email: st
   return (
     <div className="flex flex-col gap-8">
       <header className="flex items-center gap-4">
-        <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-pink text-body-strong text-plum">{initials(name, email)}</span>
+        <Avatar name={name ?? email?.split("@")[0] ?? "?"} url={avatarUrl} size={56} />
         <span className="flex min-w-0 flex-col">
           <h1 className="truncate text-heading">{name ?? "You"}</h1>
           {!name && email && <span className="truncate text-label text-ink-muted">{email}</span>}
@@ -61,7 +55,7 @@ export function YouView({ name, email, books }: { name: string | null; email: st
                   {b.author && <span className="truncate text-label text-ink-muted">{b.author}</span>}
                 </span>
               </Link>
-              <MarginList thoughts={b.thoughts} />
+              <MarginList thoughts={b.thoughts} olWorkKey={b.olWorkKey} />
             </article>
           ))
         ) : (
@@ -78,14 +72,7 @@ export function YouView({ name, email, books }: { name: string | null; email: st
             <path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        {settings && (
-          <div className="mt-4 flex flex-col items-start gap-3">
-            {email && <p className="text-label text-ink-muted">Signed in as {email}</p>}
-            <form action={signOut}>
-              <Button type="submit" variant="secondary" size="sm">Sign out</Button>
-            </form>
-          </div>
-        )}
+        {settings && <YouSettings name={name} email={email} avatarUrl={avatarUrl} />}
       </section>
     </div>
   );

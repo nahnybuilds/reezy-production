@@ -60,8 +60,8 @@ export function FinishMoment({ userBookId, olWorkKey, title, first }: { userBook
           prompt={FINAL_QUESTION}
           positionLabel="at the end"
           skipLabel="Skip"
-          onSave={async (body) => {
-            const res = await saveThought({ userBookId, body, isFinal: true });
+          onSave={async (body, opts) => {
+            const res = await saveThought({ userBookId, body, isFinal: true, ...opts });
             if (!res.ok) return res.message;
             toJourney();
             return null;

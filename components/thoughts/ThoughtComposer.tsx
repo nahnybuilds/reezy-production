@@ -1,8 +1,11 @@
 "use client";
 
 import { useId, useState, useTransition, type ReactNode } from "react";
+import { sharingInfo } from "@/app/actions/social";
 import { Button } from "@/components/ui/Button";
 import { MAX_THOUGHT_LENGTH } from "@/lib/reading/thoughts";
+
+export type SaveOptions = { privacy: "private" | "shared"; displayName: string | null };
 
 type Props = {
   /** "What's on your mind?" (D38), or the final question at 100% (D28). */
@@ -19,30 +22,51 @@ type Props = {
   /** Extra quiet actions next to skip (e.g. "Write something new instead"). */
   extraActions?: ReactNode;
   /** Return an error message, or null when saved. */
-  onSave: (body: string) => Promise<string | null>;
+  onSave: (body: string, opts: SaveOptions) => Promise<string | null>;
   onSkip: () => void;
 };
 
 /**
  * Figma: Thought field — a margin, not a compose box: white surface, a thin pink margin rule,
- * Newsreader text, no counter or toolbar. Just Me by default (D42); sharing arrives with the shared layer.
+ * Newsreader text, no counter or toolbar. Just Me by default (D42); one small toggle shares with readers.
+ * The first time, Reezy explains who can see it and asks for a display name if there is none (D41).
  */
 export function ThoughtComposer({ prompt, copy, lead, positionLabel, onTagClick, initialBody = "", saveLabel = "Save", skipLabel = "Not now", extraActions, onSave, onSkip }: Props) {
   const [body, setBody] = useState(initialBody);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [shared, setShared] = useState(false);
+  const [info, setInfo] = useState<{ displayName: string | null; hasShared: boolean } | null>(null);
+  const [name, setName] = useState("");
   const fieldId = useId();
+  const nameId = useId();
   const promptId = useId();
   const empty = body.trim().length === 0;
 
+  const needsName = shared && info !== null && !info.displayName;
+
+  function toggleShare() {
+    const next = !shared;
+    setShared(next);
+    if (next && !info) {
+      startTransition(async () => {
+        setInfo(await sharingInfo());
+      });
+    }
+  }
+
   function save() {
     if (empty) return;
+    if (needsName && !name.trim()) return setError("Add a display name so readers know who wrote this.");
     setError(null);
     startTransition(async () => {
-      const err = await onSave(body);
+      const err = await onSave(body, { privacy: shared ? "shared" : "private", displayName: needsName ? name : null });
       if (err) setError(err);
     });
   }
+
+  // "Share with readers at p. 156" (DESIGN §3) — the label drops the leading "at" from positionLabel.
+  const where = positionLabel.replace(/^at /, "");
 
   return (
     <div className="flex flex-1 flex-col">
@@ -78,15 +102,47 @@ export function ThoughtComposer({ prompt, copy, lead, positionLabel, onTagClick,
         )}
       </div>
 
+      {shared && info && !info.hasShared && (
+        <div className="mt-4 flex flex-col gap-2 rounded-block border border-rule bg-paper p-4">
+          <p className="text-body-strong">Only readers who&rsquo;ve reached {where} will see this.</p>
+          <p className="text-label text-ink-muted">They can like it and reply. You can make it Just me again any time.</p>
+          {needsName && (
+            <label htmlFor={nameId} className="mt-1 flex flex-col gap-1.5">
+              <span className="text-label text-ink">Your name, as readers will see it</span>
+              <input
+                id={nameId}
+                value={name}
+                maxLength={40}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                className="h-11 rounded-[12px] border border-rule bg-surface px-3 text-body focus:border-plum focus:outline-none focus:ring-2 focus:ring-plum"
+              />
+            </label>
+          )}
+        </div>
+      )}
+      {shared && info && info.hasShared && needsName && (
+        <label htmlFor={nameId} className="mt-4 flex flex-col gap-1.5">
+          <span className="text-label text-ink">Your name, as readers will see it</span>
+          <input id={nameId} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} className="h-11 rounded-[12px] border border-rule bg-surface px-3 text-body focus:border-plum focus:outline-none" />
+        </label>
+      )}
+
       {error && <p role="alert" className="mt-3 text-label text-danger">{error}</p>}
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-6">
-        <span className="flex items-center gap-2 text-label text-ink-muted">
-          <span aria-hidden className="relative inline-flex h-6 w-10 rounded-full bg-rule">
-            <span className="absolute top-[3px] left-[3px] size-[18px] rounded-full bg-surface shadow-cover-sm" />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={shared}
+          onClick={toggleShare}
+          className="flex min-h-11 items-center gap-2 text-label text-ink"
+        >
+          <span aria-hidden className={`relative inline-flex h-6 w-10 rounded-full transition-colors ${shared ? "bg-plum" : "bg-rule"}`}>
+            <span className={`absolute top-[3px] size-[18px] rounded-full bg-surface shadow-cover-sm transition-all ${shared ? "left-[19px]" : "left-[3px]"}`} />
           </span>
-          Just me
-        </span>
+          {shared ? `Shared with readers at ${where}` : "Just me"}
+        </button>
         <span className="flex items-center gap-1">
           {extraActions}
           <Button type="button" variant="quiet" size="sm" onClick={onSkip} disabled={pending}>{skipLabel}</Button>

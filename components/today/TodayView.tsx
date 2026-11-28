@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoSlot } from "@/components/brand/LogoSlot";
 import { WormSlot } from "@/components/brand/WormSlot";
@@ -53,7 +54,7 @@ export function BookHero({ title, authors, coverId, coverWidth = 136, worm, titl
 /**
  * Today for a Reading book (Figma A7 first run / B1): calm, nearly empty, one button (DESIGN §7).
  */
-export function TodayView({ book, others, firstRun, waiting = null }: { book: TodayBook; others: SwitcherBook[]; firstRun: boolean; waiting?: ReflectionPrompt | null }) {
+export function TodayView({ book, others, firstRun, waiting = null, notice = null }: { book: TodayBook; others: SwitcherBook[]; firstRun: boolean; waiting?: ReflectionPrompt | null; notice?: { text: string; href: string } | null }) {
   const pos = formatPosition({ unit: book.unit, page: book.page, pct: book.pct, copyPageCount: book.copyPageCount });
   return (
     <AppMain>
@@ -90,6 +91,13 @@ export function TodayView({ book, others, firstRun, waiting = null }: { book: To
         olWorkKey={book.olWorkKey}
         waiting={waiting}
       />
+      {notice && (
+        <Link href={notice.href} className="mt-4 flex items-center gap-3 border-y border-rule py-4">
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-plum" />
+          <span className="flex-1 text-body text-ink">{notice.text}</span>
+          <svg aria-hidden width="6" height="12" viewBox="0 0 6 12" className="text-ink-muted"><path d="M1 1l4 5-4 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        </Link>
+      )}
       {firstRun && (
         <div className="mt-8 rounded-block border border-rule bg-surface p-4">
           <p className="text-body">When you&rsquo;re reading, check in here. Reezy will keep your place and your thoughts.</p>

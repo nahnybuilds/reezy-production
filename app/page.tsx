@@ -4,6 +4,7 @@ import { TodayView } from "@/components/today/TodayView";
 import { WantToReadToday } from "@/components/today/WantToReadToday";
 import { formatPosition } from "@/lib/reading/position";
 import { waitingReflection } from "@/lib/reading/reflection-server";
+import { thoughtPositionLabel } from "@/lib/reading/thoughts";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,35 @@ export const dynamic = "force-dynamic";
  * 2. otherwise the latest Want to Read book with Start reading,
  * 3. otherwise first-run onboarding ("What are you reading right now?").
  */
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** In-app reply visibility (PRODUCT §9, D19): one quiet line, e.g. "2 replies to your Thought at p. 84". */
+async function replyNotice(supabase: Supabase, userId: string) {
+  const { data: mine } = await supabase
+    .from("thoughts")
+    .select("id, author_seen_replies_at, position_pct, position_page, position_unit, works(ol_work_key)")
+    .eq("user_id", userId)
+    .eq("privacy", "shared")
+    .is("deleted_at", null);
+  if (!mine?.length) return null;
+  const { data: replies } = await supabase
+    .from("replies")
+    .select("thought_id, created_at")
+    .in("thought_id", mine.map((t) => t.id))
+    .neq("user_id", userId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
+  const ms = (iso: string) => new Date(iso).getTime();
+  for (const r of replies ?? []) {
+    const t = mine.find((m) => m.id === r.thought_id);
+    if (!t || ms(r.created_at) <= ms(t.author_seen_replies_at) || !t.works) continue;
+    const count = (replies ?? []).filter((x) => x.thought_id === t.id && ms(x.created_at) > ms(t.author_seen_replies_at)).length;
+    const at = thoughtPositionLabel({ positionUnit: t.position_unit, positionPage: t.position_page, positionPct: Number(t.position_pct) });
+    return { text: `${count} ${count === 1 ? "reply" : "replies"} to your Thought at ${at}`, href: `/book/${t.works.ol_work_key}?tab=readers&thread=${t.id}` };
+  }
+  return null;
+}
+
 export default async function Today({ searchParams }: PageProps<"/">) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -31,15 +61,17 @@ export default async function Today({ searchParams }: PageProps<"/">) {
   const reading = readingBooks.find((b) => b.id === picked) ?? readingBooks[0];
 
   if (reading?.works) {
-    const [{ count }, { data: marks }, waiting] = await Promise.all([
+    const [{ count }, { data: marks }, waiting, notice] = await Promise.all([
       supabase.from("check_ins").select("id", { count: "exact", head: true }).eq("user_id", auth.user.id),
       supabase.from("thoughts").select("position_pct").eq("user_id", auth.user.id).eq("work_id", reading.work_id).is("deleted_at", null),
       waitingReflection(supabase, reading.id, { pct: Number(reading.position_pct), page: reading.position_page, unit: reading.position_unit }),
+      replyNotice(supabase, auth.user.id),
     ]);
     return (
       <TodayView
         firstRun={(count ?? 0) <= 1}
         waiting={waiting}
+        notice={notice}
         book={{
           userBookId: reading.id,
           olWorkKey: reading.works.ol_work_key,

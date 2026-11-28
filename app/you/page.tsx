@@ -16,7 +16,7 @@ export default async function YouPage() {
   if (!auth.user) redirect("/welcome");
 
   const [{ data: profile }, { data: rows }] = await Promise.all([
-    supabase.from("profiles").select("display_name").eq("id", auth.user.id).maybeSingle(),
+    supabase.from("profiles").select("display_name, avatar_url").eq("id", auth.user.id).maybeSingle(),
     supabase
       .from("thoughts")
       .select(`${THOUGHT_COLUMNS}, works(ol_work_key, title, authors, cover_id)` as const)
@@ -36,7 +36,7 @@ export default async function YouPage() {
 
   return (
     <AppMain>
-      <YouView name={profile?.display_name ?? null} email={auth.user.email ?? null} books={[...groups.values()]} />
+      <YouView name={profile?.display_name ?? null} email={auth.user.email ?? null} avatarUrl={profile?.avatar_url ?? null} books={[...groups.values()]} />
     </AppMain>
   );
 }

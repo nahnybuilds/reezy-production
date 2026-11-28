@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { GENERIC_ERROR, messageForDbError, SESSION_ENDED } from "@/lib/reading/errors";
+import { GENERIC_ERROR, messageForDbError, NEED_NAME, SESSION_ENDED } from "@/lib/reading/errors";
 import { MAX_COPY_PAGES, PROGRESS_ERROR_COPY, validateProgress, type Unit } from "@/lib/reading/position";
+import { ensureDisplayName } from "@/lib/reading/profile-server";
 import { firstThought, reflectionAfterCheckIn, type ReflectionPrompt } from "@/lib/reading/reflection-server";
 import { cleanThoughtBody, MAX_THOUGHT_LENGTH } from "@/lib/reading/thoughts";
 
@@ -139,11 +140,14 @@ const thoughtSchema = z.object({
   body: z.string().max(MAX_THOUGHT_LENGTH + 200),
   parentThoughtId: uuid.nullable().optional(),
   isFinal: z.boolean().optional(),
+  privacy: z.enum(["private", "shared"]).optional(),
+  /** Entered in the first-share prompt when the reader has no display name yet (D41). */
+  displayName: z.string().max(80).nullable().optional(),
 });
 
 /**
  * Save a Thought at the reader's current place (D32: the database sets the position, clients can't).
- * Just Me by default (D42); sharing arrives with the shared layer.
+ * Just Me by default (D42). Sharing needs a display name (D41).
  */
 export async function saveThought(input: z.infer<typeof thoughtSchema>): Promise<Result<{ id: string }>> {
   const parsed = thoughtSchema.safeParse(input);
@@ -155,6 +159,8 @@ export async function saveThought(input: z.infer<typeof thoughtSchema>): Promise
 
   const { data: ub } = await s.supabase.from("user_books").select("id, work_id").eq("id", parsed.data.userBookId).maybeSingle();
   if (!ub) return { ok: false, message: GENERIC_ERROR };
+  const privacy = parsed.data.privacy ?? "private";
+  if (privacy === "shared" && !(await ensureDisplayName(s.supabase, s.userId, parsed.data.displayName))) return { ok: false, message: NEED_NAME };
 
   const { data, error } = await s.supabase
     .from("thoughts")
@@ -162,7 +168,7 @@ export async function saveThought(input: z.infer<typeof thoughtSchema>): Promise
       user_book_id: ub.id,
       work_id: ub.work_id,
       body,
-      privacy: "private",
+      privacy,
       parent_thought_id: parsed.data.parentThoughtId ?? null,
       is_final: parsed.data.isFinal ?? false,
       // Placeholders: the insert trigger always overwrites the position from the reader's current place.
@@ -208,7 +214,13 @@ export async function deleteThought(thoughtId: string): Promise<Result> {
 
 // ---------- reflection ----------
 
-const respondSchema = z.object({ eventId: uuid, userBookId: uuid, body: z.string().max(MAX_THOUGHT_LENGTH + 200) });
+const respondSchema = z.object({
+  eventId: uuid,
+  userBookId: uuid,
+  body: z.string().max(MAX_THOUGHT_LENGTH + 200),
+  privacy: z.enum(["private", "shared"]).optional(),
+  displayName: z.string().max(80).nullable().optional(),
+});
 
 /** Respond to a resurfaced Thought: a new Thought linked to it (D17), and the event marked responded. */
 export async function respondToReflection(input: z.infer<typeof respondSchema>): Promise<Result<{ id: string }>> {
@@ -223,7 +235,13 @@ export async function respondToReflection(input: z.infer<typeof respondSchema>):
     .maybeSingle();
   if (!ev || ev.user_book_id !== parsed.data.userBookId) return { ok: false, message: GENERIC_ERROR };
 
-  const saved = await saveThought({ userBookId: ev.user_book_id, body: parsed.data.body, parentThoughtId: ev.thought_id });
+  const saved = await saveThought({
+    userBookId: ev.user_book_id,
+    body: parsed.data.body,
+    parentThoughtId: ev.thought_id,
+    privacy: parsed.data.privacy,
+    displayName: parsed.data.displayName,
+  });
   if (!saved.ok) return saved;
   await s.supabase
     .from("reflection_events")

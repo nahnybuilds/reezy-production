@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { logProgress, respondToReflection, saveThought, type SavedPosition } from "@/app/actions/reading";
 import { FinishMoment } from "@/components/finish/FinishMoment";
-import { ThoughtComposer } from "@/components/thoughts/ThoughtComposer";
+import { ThoughtComposer, type SaveOptions } from "@/components/thoughts/ThoughtComposer";
 import { Button } from "@/components/ui/Button";
 import { Cover } from "@/components/ui/Cover";
 import { Sheet } from "@/components/ui/Sheet";
@@ -56,16 +56,16 @@ export function CheckInSheet({ book, open, start, reflection: initialReflection 
     router.refresh();
   }
 
-  async function onSaveThought(body: string) {
-    const res = await saveThought({ userBookId: book.userBookId, body });
+  async function onSaveThought(body: string, opts: SaveOptions) {
+    const res = await saveThought({ userBookId: book.userBookId, body, ...opts });
     if (!res.ok) return res.message;
     close("thought");
     return null;
   }
 
-  async function onRespond(body: string) {
+  async function onRespond(body: string, opts: SaveOptions) {
     if (!reflection) return "Something went wrong. Please try again.";
-    const res = await respondToReflection({ eventId: reflection.eventId, userBookId: book.userBookId, body });
+    const res = await respondToReflection({ eventId: reflection.eventId, userBookId: book.userBookId, body, ...opts });
     if (!res.ok) return res.message;
     close("thought");
     return null;
@@ -120,7 +120,7 @@ export function CheckInSheet({ book, open, start, reflection: initialReflection 
           <ThoughtComposer
             lead={<div className="mb-6"><PinnedNote r={reflection} compact /></div>}
             prompt="Still feel that way?"
-            positionLabel={`${reflection.nowLabel} · now`}
+            positionLabel={`at ${reflection.nowLabel}`}
             onSave={onRespond}
             onSkip={() => setStep("reflection")}
             skipLabel="Back"

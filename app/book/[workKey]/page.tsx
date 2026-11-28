@@ -3,7 +3,10 @@ import { BookActions, type BookUserState } from "@/components/book/BookActions";
 import { Description } from "@/components/book/Description";
 import { JourneyView } from "@/components/finish/JourneyView";
 import { AppMain } from "@/components/nav/AppNav";
+import { ReadersList, type ReaderNote } from "@/components/readers/ReadersList";
 import { MarginList } from "@/components/thoughts/MarginList";
+import { thoughtPositionLabel } from "@/lib/reading/thoughts";
+import Link from "next/link";
 import { Cover } from "@/components/ui/Cover";
 import { ProgressLine } from "@/components/ui/ProgressLine";
 import { openLibraryContact } from "@/lib/env";
@@ -30,7 +33,9 @@ type BookInfo = {
  */
 export default async function BookPage({ params, searchParams }: PageProps<"/book/[workKey]">) {
   const { workKey } = await params;
-  const view = (await searchParams).view;
+  const sp = await searchParams;
+  const view = sp.view;
+  const tab = sp.tab === "readers" ? "readers" : "margin";
   if (!isWorkKey(workKey)) notFound();
 
   const supabase = await createClient();
@@ -85,6 +90,43 @@ export default async function BookPage({ params, searchParams }: PageProps<"/boo
     : ([{ data: null }, { data: null }] as const);
 
   const thoughts = (rows ?? []).map(toThought);
+
+  // Readers (PRODUCT §6): RLS returns only shared Thoughts the viewer may see — at or behind their position
+  // when Reading, all when Finished, none for Want to Read / not in library (D15). Counts come from
+  // content-free functions (D45, D55).
+  const { data: sharedRows } = work
+    ? await supabase
+        .from("thoughts")
+        .select("id, body, user_id, position_pct, position_page, position_unit, created_at, profiles!thoughts_user_id_fkey(display_name, avatar_url), likes(user_id), replies(id, deleted_at)")
+        .eq("work_id", work.id)
+        .eq("privacy", "shared")
+        .is("deleted_at", null)
+        .order("position_pct", { ascending: true })
+        .order("created_at", { ascending: true })
+    : { data: null };
+  const notes: ReaderNote[] = (sharedRows ?? []).flatMap((t) =>
+    t.body
+      ? [{
+          id: t.id,
+          body: t.body,
+          positionLabel: thoughtPositionLabel({ positionUnit: t.position_unit, positionPage: t.position_page, positionPct: Number(t.position_pct) }),
+          authorName: t.profiles?.display_name ?? "A reader",
+          avatarUrl: t.profiles?.avatar_url ?? null,
+          mine: t.user_id === auth.user.id,
+          likeCount: t.likes.length,
+          liked: t.likes.some((l) => l.user_id === auth.user.id),
+          replyCount: t.replies.filter((r) => !r.deleted_at).length,
+        }]
+      : [],
+  );
+  const replyCounts = Object.fromEntries(notes.filter((n) => n.mine).map((n) => [n.id, n.replyCount]));
+  const canSeeReaders = ub?.status === "reading" || ub?.status === "finished";
+  const [ahead, talking] = work
+    ? await Promise.all([
+        ub?.status === "reading" ? supabase.rpc("thoughts_ahead", { p_work: work.id }).then((r) => r.data ?? 0) : Promise.resolve(0),
+        canSeeReaders ? Promise.resolve(0) : supabase.rpc("readers_talking", { p_work: work.id }).then((r) => r.data ?? 0),
+      ])
+    : [0, 0];
   const state: BookUserState | null = ub
     ? { userBookId: ub.id, status: ub.status, unit: ub.position_unit, page: ub.position_page, pct: Number(ub.position_pct), copyPageCount: ub.copy_page_count }
     : null;
@@ -147,21 +189,49 @@ export default async function BookPage({ params, searchParams }: PageProps<"/boo
           )}
         </section>
 
-        {/* Margin column (640) */}
-        <section aria-labelledby="margin-heading" className="min-w-0 flex-1 md:max-w-reading">
-          <h2 id="margin-heading" className="mb-5 text-title">
-            Your margin{thoughts.length ? <span className="text-ink-muted"> · {thoughts.length}</span> : null}
-          </h2>
-          <MarginList
-            thoughts={thoughts}
-            empty={
-              <p className="text-body text-ink-muted">
-                {state && state.status !== "want_to_read"
-                  ? "Nothing in your margin yet. Leave a Thought when something stays with you."
-                  : "Start reading to keep Thoughts in the margin of this book."}
+        {/* Margin column (640): Your margin · Readers (D53) */}
+        <section aria-label="Thoughts" className="min-w-0 flex-1 md:max-w-reading">
+          <div role="tablist" aria-label="Thoughts" className="mb-6 flex w-fit rounded-full bg-rule p-[3px]">
+            {([
+              ["margin", `Your margin${thoughts.length ? ` · ${thoughts.length}` : ""}`],
+              ["readers", `Readers${canSeeReaders ? (notes.length ? ` · ${notes.length}` : "") : talking ? ` · ${talking}` : ""}`],
+            ] as const).map(([key, text]) => (
+              <Link
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                href={key === "readers" ? `/book/${info.olWorkKey}?tab=readers` : `/book/${info.olWorkKey}`}
+                scroll={false}
+                className={`flex min-h-9 items-center rounded-full px-4 text-label ${tab === key ? "bg-surface text-ink" : "text-ink-muted"}`}
+              >
+                {text}
+              </Link>
+            ))}
+          </div>
+
+          {tab === "margin" ? (
+            <MarginList
+              thoughts={thoughts}
+              replyCounts={replyCounts}
+              olWorkKey={info.olWorkKey}
+              empty={
+                <p className="text-body text-ink-muted">
+                  {state && state.status !== "want_to_read"
+                    ? "Nothing in your margin yet. Leave a Thought when something stays with you."
+                    : "Start reading to keep Thoughts in the margin of this book."}
+                </p>
+              }
+            />
+          ) : canSeeReaders && state && pos ? (
+            <ReadersList notes={notes} boundary={state.status === "reading" ? { hereLabel: pos.primary, ahead } : null} />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <p className="text-body-strong">
+                {talking > 0 ? `${talking} ${talking === 1 ? "reader is" : "readers are"} talking about this.` : "No one is talking about this book yet."}
               </p>
-            }
-          />
+              <p className="text-body text-ink-muted">Start reading to see what readers shared, up to your page. Nothing ahead of you is ever shown.</p>
+            </div>
+          )}
         </section>
       </div>
     </AppMain>

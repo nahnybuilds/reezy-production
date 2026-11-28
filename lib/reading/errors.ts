@@ -3,6 +3,7 @@ import { PROGRESS_ERROR_COPY } from "./position";
 /** Shared, reader-facing error copy for server actions. */
 export const GENERIC_ERROR = "Something went wrong. Please try again.";
 export const SESSION_ENDED = "Your session ended. Please sign in again.";
+export const NEED_NAME = "Add a display name so readers know who wrote this.";
 
 /** Map database errors raised by `log_progress` and the Thought triggers to friendly copy. */
 export function messageForDbError(message: string | undefined): string {
