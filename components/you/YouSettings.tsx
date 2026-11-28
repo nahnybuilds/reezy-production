@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useRef, useState, useTransition } from "react";
 import { signOut } from "@/app/actions/reading";
 import { deleteAccount, removeAvatar, updateDisplayName, uploadAvatar } from "@/app/actions/social";
@@ -88,6 +89,11 @@ export function YouSettings({ name, email, avatarUrl }: { name: string | null; e
           <Button type="submit" variant="secondary" size="sm">Sign out</Button>
         </form>
         <Button variant="danger" size="sm" className="!px-0" onClick={() => setConfirmDelete(true)}>Delete account</Button>
+        <p className="flex gap-4 text-label text-ink-muted">
+          <Link href="/terms" className="underline underline-offset-2">Terms of Service</Link>
+          <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>
+          <a href="mailto:info@reezy.me" className="underline underline-offset-2">info@reezy.me</a>
+        </p>
       </div>
 
       {confirmDelete && (

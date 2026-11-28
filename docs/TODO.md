@@ -21,13 +21,17 @@ Prioritized project task list. Phase 0 foundation is merged in `reezy-production
 Speed to launch, without compromising security, privacy, authentication or data integrity. Google sign-in is **deferred** (not required for launch).
 
 - [x] **Email delivery (requirement):** Resend (account `nahnyonga@tharro.co`) with `reezy.me` verified; Supabase custom SMTP enabled; sign-in emails delivered from `info@reezy.me` (founder-confirmed 2026-11-28).
-- [ ] Resend API key rotation: new sending-access key set in Supabase SMTP; verification in progress. Note: the app never reads a Resend key (no `RESEND_API_KEY` in code or env validation); all auth email goes through Supabase SMTP, so a copy in Vercel is unused and can be removed.
+- [x] Resend API key rotated; new key set in Supabase SMTP and Vercel; delivery with the new key verified (founder, 2026-11-28). The app itself never reads a Resend key (auth email goes through Supabase SMTP), so the Vercel copy can be removed.
+- [ ] Revoke the old Resend key in Resend, if not already done.
+- [x] `info@reezy.me` is the official contact; inbound forwarding tested (founder, 2026-11-28).
 - [x] Remove the temporary auth diagnostic (2026-11-28, `8ef6167`)
 - [ ] Production smoke test after merging to `main`: sign in + add a book on the Production URL
 - [ ] Dev preview pages `/dev/foundations` and `/dev/phase-1` return 404 on Production. Already coded (`VERCEL_ENV === "production"` → `notFound()`); they show sample data only, make no writes, and are marked noindex. Verify during the Production smoke test.
 - [ ] Domain `reezy.me` connected to Vercel; Supabase Site URL and redirect URLs updated to match
 - [ ] Vercel commercial (Pro) plan (D61)
-- [ ] **Founder:** review/replace the DRAFT Terms and Privacy text
+- [x] Terms of Service and Privacy Policy published at `/terms` and `/privacy` from `docs/legal/` (founder drafts + factual corrections to match V1); consent line on Welcome and the email sign-in screen; links in You settings
+- [ ] **Founder:** approve the legal decisions (operator name/jurisdiction, minimum age, effective date, the four factual corrections), then set `LEGAL_APPROVED = true` to remove the draft note and allow indexing
+- [ ] `/terms` and `/privacy` return 200 signed out on Production (part of the Production smoke test)
 - [x] Logo and worm: placeholders are hidden on Production until the final files arrive (shown on Previews for design review; `SHOW_BRAND_PLACEHOLDERS` in lib/brand.ts)
 - [ ] Decide how to keep Supabase from pausing: the free plan pauses after about a week without activity, which would take the live demo down (Supabase Pro, or regular activity)
 - [ ] Performance tidy-up migration (see Phase 0 below)
