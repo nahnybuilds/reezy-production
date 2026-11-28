@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { saveWantToRead } from "@/app/actions/books";
@@ -43,6 +44,7 @@ export function BookActions({ book, state }: { book: Book; state: BookUserState 
 
   const checkInBook = state && {
     userBookId: state.userBookId,
+    olWorkKey: book.olWorkKey,
     title: book.title,
     authors: book.authors,
     coverId: book.coverId,
@@ -71,7 +73,12 @@ export function BookActions({ book, state }: { book: Book; state: BookUserState 
             </>
           )}
           {state?.status === "finished" && (
-            <Button variant="quiet" onClick={() => setOpen("progress")}>Correct your progress</Button>
+            <>
+              <Link href={`/book/${book.olWorkKey}?view=journey`} className="inline-flex h-13 w-full items-center justify-center rounded-full bg-plum px-7 text-body-strong text-paper">
+                Your journey
+              </Link>
+              <Button variant="quiet" onClick={() => setOpen("progress")}>Correct your progress</Button>
+            </>
           )}
         </div>
         {state && <BookMenu state={state} title={book.title} />}

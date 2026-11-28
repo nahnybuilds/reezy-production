@@ -2,15 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { logProgress, saveThought, type SavedPosition } from "@/app/actions/reading";
+import { logProgress, respondToReflection, saveThought, type SavedPosition } from "@/app/actions/reading";
+import { FinishMoment } from "@/components/finish/FinishMoment";
 import { ThoughtComposer } from "@/components/thoughts/ThoughtComposer";
 import { Button } from "@/components/ui/Button";
 import { Cover } from "@/components/ui/Cover";
 import { Sheet } from "@/components/ui/Sheet";
 import { formatPosition, parsePercent, parseWholeNumber, PROGRESS_ERROR_COPY, validateProgress, type Unit } from "@/lib/reading/position";
+import type { ReflectionPrompt } from "@/lib/reading/reflection-server";
+import { PinnedNote, ReflectionStep } from "./ReflectionStep";
 
 export type CheckInBook = {
   userBookId: string;
+  olWorkKey: string;
   title: string;
   authors: string[];
   coverId: number | null;
@@ -21,26 +25,28 @@ export type CheckInBook = {
   status: "reading" | "finished" | "want_to_read";
 };
 
-type Step = "progress" | "thought" | "final";
+type Step = "progress" | "thought" | "reflection" | "respond" | "finish";
 
 type Props = {
   book: CheckInBook;
   open: boolean;
-  /** "thought" = Leave a Thought (step 2 directly, DESIGN §3). */
-  start: Step;
+  /** "thought" = Leave a Thought (step 2 directly, DESIGN §3); "reflection" = Respond from the waiting card. */
+  start: "progress" | "thought" | "reflection";
+  /** The waiting reflection, when opened from Today's card (D37). */
+  reflection?: ReflectionPrompt | null;
   onClose: (saved?: "progress" | "thought") => void;
 };
 
-export const FINAL_QUESTION = "Looking back, what changed most about how you saw this book?";
-
 /**
  * The check-in sheet (DESIGN §3): one sheet, two steps. Step 1 "Where are you?", step 2 one prompt.
- * Reflection (step 2's primary prompt when due) arrives in Phase 3.
+ * When a reflection is due it is step 2's primary prompt (D37); finishing opens the full-screen moment.
  */
-export function CheckInSheet({ book, open, start, onClose }: Props) {
+export function CheckInSheet({ book, open, start, reflection: initialReflection = null, onClose }: Props) {
   const [step, setStep] = useState<Step>(start);
   const [pos, setPos] = useState<SavedPosition>({ status: book.status, pct: book.pct, page: book.page, unit: book.unit, copyPageCount: book.copyPageCount });
   const [justSaved, setJustSaved] = useState(false);
+  const [reflection, setReflection] = useState<ReflectionPrompt | null>(initialReflection);
+  const [first, setFirst] = useState<{ label: string; body: string } | null>(null);
   const router = useRouter();
 
   const label = formatPosition({ unit: pos.unit, page: pos.page, pct: pos.pct, copyPageCount: pos.copyPageCount }).primary;
@@ -50,24 +56,44 @@ export function CheckInSheet({ book, open, start, onClose }: Props) {
     router.refresh();
   }
 
-  async function onSaveThought(body: string, isFinal: boolean) {
-    const res = await saveThought({ userBookId: book.userBookId, body, isFinal });
+  async function onSaveThought(body: string) {
+    const res = await saveThought({ userBookId: book.userBookId, body });
     if (!res.ok) return res.message;
     close("thought");
     return null;
   }
 
+  async function onRespond(body: string) {
+    if (!reflection) return "Something went wrong. Please try again.";
+    const res = await respondToReflection({ eventId: reflection.eventId, userBookId: book.userBookId, body });
+    if (!res.ok) return res.message;
+    close("thought");
+    return null;
+  }
+
+  if (step === "finish") {
+    return <FinishMoment userBookId={book.userBookId} olWorkKey={book.olWorkKey} title={book.title} first={first} />;
+  }
+
+  const pink = step === "reflection";
+
   return (
-    <Sheet open={open} onClose={() => close()} label={step === "progress" ? `Log progress in ${book.title}` : `Leave a Thought on ${book.title}`} tall={step !== "progress"}>
+    <Sheet
+      open={open}
+      onClose={() => close()}
+      label={step === "progress" ? `Log progress in ${book.title}` : step === "reflection" ? "Reezy remembers" : `Leave a Thought on ${book.title}`}
+      tall={step !== "progress"}
+      tone={pink ? "pink" : "surface"}
+    >
       <div className="flex items-center gap-3">
         <Cover title={book.title} author={book.authors[0]} coverId={book.coverId} width={28} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-body-strong">{book.title}</span>
-          {book.authors[0] && <span className="truncate text-label text-ink-muted">{book.authors[0]}</span>}
+          {book.authors[0] && <span className={`truncate text-label ${pink ? "text-ink" : "text-ink-muted"}`}>{book.authors[0]}</span>}
         </span>
       </div>
 
-      {justSaved && step !== "progress" && (
+      {justSaved && step !== "progress" && step !== "respond" && (
         <p className="mt-5 inline-flex w-fit rounded-full bg-lime px-3 py-[5px] text-label text-ink">{label} saved</p>
       )}
 
@@ -76,11 +102,28 @@ export function CheckInSheet({ book, open, start, onClose }: Props) {
           <ProgressStep
             book={book}
             pos={pos}
-            onSaved={(p) => {
+            onSaved={(p, r, f) => {
               setPos(p);
               setJustSaved(true);
-              setStep(p.status === "finished" ? "final" : "thought");
+              setReflection(r);
+              setFirst(f);
+              setStep(p.status === "finished" ? "finish" : r ? "reflection" : "thought");
             }}
+          />
+        )}
+
+        {step === "reflection" && reflection && (
+          <ReflectionStep r={reflection} onRespond={() => setStep("respond")} onNewInstead={() => setStep("thought")} onDone={() => close()} />
+        )}
+
+        {step === "respond" && reflection && (
+          <ThoughtComposer
+            lead={<div className="mb-6"><PinnedNote r={reflection} compact /></div>}
+            prompt="Still feel that way?"
+            positionLabel={`${reflection.nowLabel} · now`}
+            onSave={onRespond}
+            onSkip={() => setStep("reflection")}
+            skipLabel="Back"
           />
         )}
 
@@ -90,18 +133,7 @@ export function CheckInSheet({ book, open, start, onClose }: Props) {
             copy="Capture something you want to remember from this point in the book."
             positionLabel={`at ${label}`}
             onTagClick={justSaved ? undefined : () => setStep("progress")}
-            onSave={(body) => onSaveThought(body, false)}
-            onSkip={() => close()}
-          />
-        )}
-
-        {step === "final" && (
-          <ThoughtComposer
-            lead={<p className="mb-3 font-brand text-[28px] leading-8 text-plum">You finished {book.title}.</p>}
-            prompt={FINAL_QUESTION}
-            positionLabel="at the end"
-            skipLabel="Skip"
-            onSave={(body) => onSaveThought(body, true)}
+            onSave={onSaveThought}
             onSkip={() => close()}
           />
         )}
@@ -111,7 +143,7 @@ export function CheckInSheet({ book, open, start, onClose }: Props) {
 }
 
 /** Step 1: one number, pre-filled with the last position; page/% toggle; copy page count inline when unknown. */
-function ProgressStep({ book, pos, onSaved }: { book: CheckInBook; pos: SavedPosition; onSaved: (p: SavedPosition) => void }) {
+function ProgressStep({ book, pos, onSaved }: { book: CheckInBook; pos: SavedPosition; onSaved: (p: SavedPosition, r: ReflectionPrompt | null, first: { label: string; body: string } | null) => void }) {
   const [unit, setUnit] = useState<Unit>(pos.unit);
   const [value, setValue] = useState(() => (pos.unit === "page" && pos.page !== null ? String(pos.page) : pos.unit === "percent" ? String(Math.round(pos.pct)) : ""));
   const [copyPages, setCopyPages] = useState("");
@@ -128,7 +160,7 @@ function ProgressStep({ book, pos, onSaved }: { book: CheckInBook; pos: SavedPos
     startTransition(async () => {
       const res = await logProgress({ userBookId: book.userBookId, ...next });
       if (!res.ok) return setError(res.message);
-      onSaved(res.position);
+      onSaved(res.position, res.reflection, res.firstThought);
     });
   }
 

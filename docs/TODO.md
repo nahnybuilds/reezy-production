@@ -20,7 +20,8 @@ Prioritized project task list. Phase 0 foundation is merged in `reezy-production
 
 Speed to launch, without compromising security, privacy, authentication or data integrity. Google sign-in is **deferred** (not required for launch).
 
-- [ ] **Email delivery (requirement):** Resend SMTP on `reezy.me` configured in Supabase Auth, then a sign-in code delivered to an external (non-founder) email address. Supabase's built-in sender allows only a few emails per hour.
+- [x] **Email delivery (requirement):** Resend (account `nahnyonga@tharro.co`) with `reezy.me` verified; Supabase custom SMTP enabled; sign-in emails delivered from `info@reezy.me` (founder-confirmed 2026-11-28).
+- [ ] Resend API key rotation: new sending-access key set in Supabase SMTP; verification in progress. Note: the app never reads a Resend key (no `RESEND_API_KEY` in code or env validation); all auth email goes through Supabase SMTP, so a copy in Vercel is unused and can be removed.
 - [x] Remove the temporary auth diagnostic (2026-11-28, `8ef6167`)
 - [ ] Production smoke test after merging to `main`: sign in + add a book on the Production URL
 - [ ] Dev preview pages `/dev/foundations` and `/dev/phase-1` return 404 on Production. Already coded (`VERCEL_ENV === "production"` → `notFound()`); they show sample data only, make no writes, and are marked noindex. Verify during the Production smoke test.

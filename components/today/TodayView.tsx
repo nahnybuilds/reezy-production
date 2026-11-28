@@ -5,6 +5,7 @@ import { AppMain } from "@/components/nav/AppNav";
 import { Cover } from "@/components/ui/Cover";
 import { ProgressLine } from "@/components/ui/ProgressLine";
 import { formatPosition, type Unit } from "@/lib/reading/position";
+import type { ReflectionPrompt } from "@/lib/reading/reflection-server";
 import { BookSwitcher, type SwitcherBook } from "./BookSwitcher";
 import { TodayActions } from "./TodayActions";
 import { TodayDate } from "./TodayDate";
@@ -52,7 +53,7 @@ export function BookHero({ title, authors, coverId, coverWidth = 136, worm, titl
 /**
  * Today for a Reading book (Figma A7 first run / B1): calm, nearly empty, one button (DESIGN §7).
  */
-export function TodayView({ book, others, firstRun }: { book: TodayBook; others: SwitcherBook[]; firstRun: boolean }) {
+export function TodayView({ book, others, firstRun, waiting = null }: { book: TodayBook; others: SwitcherBook[]; firstRun: boolean; waiting?: ReflectionPrompt | null }) {
   const pos = formatPosition({ unit: book.unit, page: book.page, pct: book.pct, copyPageCount: book.copyPageCount });
   return (
     <AppMain>
@@ -76,6 +77,7 @@ export function TodayView({ book, others, firstRun }: { book: TodayBook; others:
       <TodayActions
         book={{
           userBookId: book.userBookId,
+          olWorkKey: book.olWorkKey,
           title: book.title,
           authors: book.authors,
           coverId: book.coverId,
@@ -86,6 +88,7 @@ export function TodayView({ book, others, firstRun }: { book: TodayBook; others:
           status: "reading",
         }}
         olWorkKey={book.olWorkKey}
+        waiting={waiting}
       />
       {firstRun && (
         <div className="mt-8 rounded-block border border-rule bg-surface p-4">

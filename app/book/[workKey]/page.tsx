@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { BookActions, type BookUserState } from "@/components/book/BookActions";
 import { Description } from "@/components/book/Description";
+import { JourneyView } from "@/components/finish/JourneyView";
 import { AppMain } from "@/components/nav/AppNav";
 import { MarginList } from "@/components/thoughts/MarginList";
 import { Cover } from "@/components/ui/Cover";
@@ -27,8 +28,9 @@ type BookInfo = {
  * Book page (DESIGN §2, Figma C2–C3 / E1 / DK2): hero, progress, status-dependent primary action,
  * collapsed description, then Your margin. The Readers conversation arrives with the shared layer.
  */
-export default async function BookPage({ params }: PageProps<"/book/[workKey]">) {
+export default async function BookPage({ params, searchParams }: PageProps<"/book/[workKey]">) {
   const { workKey } = await params;
+  const view = (await searchParams).view;
   if (!isWorkKey(workKey)) notFound();
 
   const supabase = await createClient();
@@ -74,7 +76,7 @@ export default async function BookPage({ params }: PageProps<"/book/[workKey]">)
     ? await Promise.all([
         supabase
           .from("user_books")
-          .select("id, status, position_pct, position_page, position_unit, copy_page_count")
+          .select("id, status, position_pct, position_page, position_unit, copy_page_count, started_at, finished_at")
           .eq("user_id", auth.user.id)
           .eq("work_id", work.id)
           .maybeSingle(),
@@ -88,6 +90,22 @@ export default async function BookPage({ params }: PageProps<"/book/[workKey]">)
     : null;
   const pos = state ? formatPosition({ unit: state.unit, page: state.page, pct: state.pct, copyPageCount: state.copyPageCount }) : null;
   const statusLabel = state ? { want_to_read: "Want to Read", reading: "Reading", finished: "Finished" }[state.status] : null;
+
+  if (view === "journey" && ub?.status === "finished") {
+    return (
+      <AppMain>
+        <JourneyView
+          olWorkKey={info.olWorkKey}
+          title={info.title}
+          author={info.authors[0] ?? null}
+          coverId={info.coverId}
+          startedAt={ub.started_at}
+          finishedAt={ub.finished_at}
+          thoughts={thoughts}
+        />
+      </AppMain>
+    );
+  }
 
   return (
     <AppMain wide>

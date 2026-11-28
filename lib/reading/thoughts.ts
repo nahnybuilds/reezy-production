@@ -5,6 +5,9 @@ import type { Unit } from "./position";
 
 export const MAX_THOUGHT_LENGTH = 4000;
 
+/** The one final question at 100% (PRODUCT §8, D28). */
+export const FINAL_QUESTION = "Looking back, what changed most about how you saw this book?";
+
 export type ThoughtLike = {
   id: string;
   body: string | null;

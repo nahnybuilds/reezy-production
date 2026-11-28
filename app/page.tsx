@@ -3,6 +3,7 @@ import { Onboarding } from "@/components/onboarding/Onboarding";
 import { TodayView } from "@/components/today/TodayView";
 import { WantToReadToday } from "@/components/today/WantToReadToday";
 import { formatPosition } from "@/lib/reading/position";
+import { waitingReflection } from "@/lib/reading/reflection-server";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -30,13 +31,15 @@ export default async function Today({ searchParams }: PageProps<"/">) {
   const reading = readingBooks.find((b) => b.id === picked) ?? readingBooks[0];
 
   if (reading?.works) {
-    const [{ count }, { data: marks }] = await Promise.all([
+    const [{ count }, { data: marks }, waiting] = await Promise.all([
       supabase.from("check_ins").select("id", { count: "exact", head: true }).eq("user_id", auth.user.id),
       supabase.from("thoughts").select("position_pct").eq("user_id", auth.user.id).eq("work_id", reading.work_id).is("deleted_at", null),
+      waitingReflection(supabase, reading.id, { pct: Number(reading.position_pct), page: reading.position_page, unit: reading.position_unit }),
     ]);
     return (
       <TodayView
         firstRun={(count ?? 0) <= 1}
+        waiting={waiting}
         book={{
           userBookId: reading.id,
           olWorkKey: reading.works.ol_work_key,

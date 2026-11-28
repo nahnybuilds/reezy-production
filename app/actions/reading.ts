@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { GENERIC_ERROR, messageForDbError, SESSION_ENDED } from "@/lib/reading/errors";
 import { MAX_COPY_PAGES, PROGRESS_ERROR_COPY, validateProgress, type Unit } from "@/lib/reading/position";
+import { firstThought, reflectionAfterCheckIn, type ReflectionPrompt } from "@/lib/reading/reflection-server";
 import { cleanThoughtBody, MAX_THOUGHT_LENGTH } from "@/lib/reading/thoughts";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
@@ -40,14 +41,22 @@ const progressSchema = z.object({
 });
 
 /** Check-in step 1 (DESIGN §3). `log_progress` is the only way progress changes; it records a check-in. */
-export async function logProgress(input: z.infer<typeof progressSchema>): Promise<Result<{ position: SavedPosition }>> {
+export type CheckInResult = {
+  position: SavedPosition;
+  /** Due reflection (Phase 3): the primary step-2 prompt when present (D37). */
+  reflection: ReflectionPrompt | null;
+  /** On finishing: the reader's first Thought, called back above the final question. */
+  firstThought: { label: string; body: string } | null;
+};
+
+export async function logProgress(input: z.infer<typeof progressSchema>): Promise<Result<CheckInResult>> {
   const parsed = progressSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: GENERIC_ERROR };
   const s = await session();
   if (!s) return { ok: false, message: SESSION_ENDED };
   const { userBookId, unit, value, copyPageCount } = parsed.data;
 
-  const { data: current } = await s.supabase.from("user_books").select("copy_page_count").eq("id", userBookId).maybeSingle();
+  const { data: current } = await s.supabase.from("user_books").select("copy_page_count, work_id").eq("id", userBookId).maybeSingle();
   if (!current) return { ok: false, message: GENERIC_ERROR };
   const invalid = validateProgress({ unit, value, copyPageCount: unit === "page" ? copyPageCount ?? current.copy_page_count : null });
   if (invalid) return { ok: false, message: PROGRESS_ERROR_COPY[invalid] };
@@ -60,17 +69,21 @@ export async function logProgress(input: z.infer<typeof progressSchema>): Promis
   });
   if (error || !data) return { ok: false, message: messageForDbError(error?.message) };
 
-  refreshAll();
-  return {
-    ok: true,
-    position: {
-      status: data.status,
-      pct: Number(data.position_pct),
-      page: data.position_page,
-      unit: data.position_unit,
-      copyPageCount: data.copy_page_count,
-    },
+  const position: SavedPosition = {
+    status: data.status,
+    pct: Number(data.position_pct),
+    page: data.position_page,
+    unit: data.position_unit,
+    copyPageCount: data.copy_page_count,
   };
+  const now = { pct: position.pct, page: position.page, unit: position.unit };
+  const [reflection, first] = await Promise.all([
+    position.status === "reading" ? reflectionAfterCheckIn(s.supabase, userBookId, current.work_id, s.userId, now) : Promise.resolve(null),
+    position.status === "finished" ? firstThought(s.supabase, current.work_id, s.userId) : Promise.resolve(null),
+  ]);
+
+  refreshAll();
+  return { ok: true, position, reflection, firstThought: first };
 }
 
 /** Book page … menu: correct the copy page count. Page positions are re-normalized through `log_progress`. */
@@ -189,6 +202,48 @@ export async function deleteThought(thoughtId: string): Promise<Result> {
     .is("deleted_at", null)
     .select("id");
   if (error || !data?.length) return { ok: false, message: GENERIC_ERROR };
+  refreshAll();
+  return { ok: true };
+}
+
+// ---------- reflection ----------
+
+const respondSchema = z.object({ eventId: uuid, userBookId: uuid, body: z.string().max(MAX_THOUGHT_LENGTH + 200) });
+
+/** Respond to a resurfaced Thought: a new Thought linked to it (D17), and the event marked responded. */
+export async function respondToReflection(input: z.infer<typeof respondSchema>): Promise<Result<{ id: string }>> {
+  const parsed = respondSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: GENERIC_ERROR };
+  const s = await session();
+  if (!s) return { ok: false, message: SESSION_ENDED };
+  const { data: ev } = await s.supabase
+    .from("reflection_events")
+    .select("id, thought_id, user_book_id, resolved_at")
+    .eq("id", parsed.data.eventId)
+    .maybeSingle();
+  if (!ev || ev.user_book_id !== parsed.data.userBookId) return { ok: false, message: GENERIC_ERROR };
+
+  const saved = await saveThought({ userBookId: ev.user_book_id, body: parsed.data.body, parentThoughtId: ev.thought_id });
+  if (!saved.ok) return saved;
+  await s.supabase
+    .from("reflection_events")
+    .update({ outcome: "responded", response_thought_id: saved.id, resolved_at: new Date().toISOString() })
+    .eq("id", ev.id);
+  refreshAll();
+  return saved;
+}
+
+/** "Not now" (skipped, D30) or "Write something new instead" — both count as declining this time. */
+export async function declineReflection(eventId: string, outcome: "skipped" | "new_instead"): Promise<Result> {
+  if (!uuid.safeParse(eventId).success || (outcome !== "skipped" && outcome !== "new_instead")) return { ok: false, message: GENERIC_ERROR };
+  const s = await session();
+  if (!s) return { ok: false, message: SESSION_ENDED };
+  const { error } = await s.supabase
+    .from("reflection_events")
+    .update({ outcome, resolved_at: new Date().toISOString() })
+    .eq("id", eventId)
+    .eq("outcome", "shown");
+  if (error) return { ok: false, message: GENERIC_ERROR };
   refreshAll();
   return { ok: true };
 }
